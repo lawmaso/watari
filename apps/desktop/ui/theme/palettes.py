@@ -29,3 +29,18 @@ class AnimalCrossing(Palette):
     green:    str = "#7CC7A2"  # island leaf green
     red:      str = "#EC6666"  # soft coral accent
     gold_row: str = "#F0C57A"  # sandy parchment highlight
+
+
+@dataclass
+class DeathNote(Palette):
+    bg:       str = "#0A0A0A"  # deep manga black
+    surface:  str = "#171717"  # charcoal notebook surface
+    surface2: str = "#242424"  # layered graphite
+    border:   str = "#454545"  # faded ink outlines
+    accent:   str = "#E8E8E8"  # death note paper white
+    accent2:  str = "#AFAFAF"  # silver-gray highlights
+    text:     str = "#F2F2F2"  # cold white text
+    text_dim: str = "#929292"  # muted manga gray
+    green:    str = "#B8B8B8"  # neutral monochrome success
+    red:      str = "#777777"  # dark ash red replacement
+    gold_row: str = "#303030"  # highlighted notebook row

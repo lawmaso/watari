@@ -2,9 +2,9 @@ import time
 import apps.desktop.ui.config as config
 from apps.desktop.core.models import Leaderboard, User
 from apps.desktop.data.scraper import fetch_global_leaderboard, fetch_monthly_leaderboard
-from apps.desktop.ui.api.client import NookAPI
+from apps.desktop.ui.api.client import WatariAPI
 
-class LocalNookAPI(NookAPI):
+class LocalWatariAPI(WatariAPI):
     last_call: dict[Leaderboard, float] = dict()
 
     def get_leaderboard(self, leaderboard: Leaderboard) -> list[User]:

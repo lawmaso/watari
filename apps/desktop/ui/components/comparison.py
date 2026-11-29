@@ -8,13 +8,13 @@ import apps.desktop.ui.config as config
 import apps.desktop.ui.utils.formatters as fmt
 from apps.desktop.core.analysis import point_gap, puzzle_gap, time_gap
 from apps.desktop.core.models import User
-from apps.desktop.ui.base.frames import NookFrame
+from apps.desktop.ui.base.frames import WatariFrame
 from apps.desktop.ui.base.labels import *
 from apps.desktop.ui.utils.root import get_root
 
 
-class _NookSelector(NookFrame):
-    _label:    NookLabel
+class _WatariSelector(WatariFrame):
+    _label:    WatariLabel
     _variable: tk.StringVar
     _combobox: ttk.Combobox
     _on_change: callable
@@ -25,13 +25,13 @@ class _NookSelector(NookFrame):
 
         self._on_change = on_change
 
-        NookLabel(self, text=label).pack(anchor="w")
+        WatariLabel(self, text=label).pack(anchor="w")
         self._variable = tk.StringVar()
         self._combobox = ttk.Combobox(self,
             textvariable=self._variable,
             state="readonly",
             font=t.fonts.ui(),
-            style="nook.TCombobox"                       
+            style="watari.TCombobox"                       
         )
 
         # handles bug when up/down buttons are used and selection length doesn't change
@@ -41,13 +41,13 @@ class _NookSelector(NookFrame):
         ttk.Button(self,
             text=config.BUTTON_UP,
             command=self._increase_current,
-            style="nook.TButton"
+            style="watari.TButton"
         ).pack(side=tk.RIGHT)
 
         ttk.Button(self, 
             text=config.BUTTON_DOWN,
             command=self._decrease_current,
-            style="nook.TButton"
+            style="watari.TButton"
         ).pack(side=tk.RIGHT)
 
         t.style_combobox(self._combobox)
@@ -81,9 +81,9 @@ class _NookSelector(NookFrame):
             self._on_change()
 
 
-class _NookSelection(NookFrame):
-    _selector_a: _NookSelector
-    _selector_b: _NookSelector
+class _WatariSelection(WatariFrame):
+    _selector_a: _WatariSelector
+    _selector_b: _WatariSelector
 
     def __init__(self, parent: tk.Widget, on_change: callable):
         super().__init__(parent)
@@ -93,9 +93,9 @@ class _NookSelection(NookFrame):
     def _build(self, on_change: callable):
         t = get_root(self).theme
 
-        NookHeaderLabel(self, text=config.COMPARISON_TEXT).pack(anchor="w")
-        self._selector_a = _NookSelector(self, label=config.SELECTION_U1, on_change=on_change)
-        self._selector_b = _NookSelector(self, label=config.SELECTION_U2, on_change=on_change)
+        WatariHeaderLabel(self, text=config.COMPARISON_TEXT).pack(anchor="w")
+        self._selector_a = _WatariSelector(self, label=config.SELECTION_U1, on_change=on_change)
+        self._selector_b = _WatariSelector(self, label=config.SELECTION_U2, on_change=on_change)
 
     def set_users(self, users: list[User]):
         choices = [f"#{u.rank} {u.username}" for u in users[1:]]
@@ -117,8 +117,8 @@ class _StatDirection(Enum):
     LOWER = "lower"
 
 
-class _NookAnalysis(NookFrame):
-    last_active_labels: list[NookLabel]
+class _WatariAnalysis(WatariFrame):
+    last_active_labels: list[WatariLabel]
     _tick_id: str | None = None
 
     def __init__(self, parent: tk.Widget):
@@ -130,7 +130,7 @@ class _NookAnalysis(NookFrame):
         t = get_root(self).theme
         self._clear()
 
-        NookHeaderLabel(self, text=config.ANALYIS_TEXT).pack(
+        WatariHeaderLabel(self, text=config.ANALYIS_TEXT).pack(
             anchor="w",
             pady=t.spacing.section_py
         )
@@ -142,8 +142,8 @@ class _NookAnalysis(NookFrame):
         ]
 
         for stat, formatter, description in stats:
-            NookStatLabel(self, text=formatter(stat)).pack()
-            NookLabel(self, text=description).pack()
+            WatariStatLabel(self, text=formatter(stat)).pack()
+            WatariLabel(self, text=description).pack()
 
         self._render_comparison_table(u1, u2)
         self._render_last_active_labels(u1, u2)
@@ -152,17 +152,17 @@ class _NookAnalysis(NookFrame):
         t = get_root(self).theme
         green, red = t.palette.green, t.palette.red
 
-        table = NookFrame(self)
+        table = WatariFrame(self)
         table.pack(fill=tk.X, pady=t.spacing.top_py)
 
         for col in range(3):
             table.columnconfigure(col, weight=1, minsize=50)
 
-        NookLabel(table, text="Category", anchor="w", font=t.fonts.title()) \
+        WatariLabel(table, text="Category", anchor="w", font=t.fonts.title()) \
             .grid(row=0, column=0, sticky="w")
-        NookLabel(table, text=f"#{u1.rank}", fg=green, anchor="w", font=t.fonts.title()) \
+        WatariLabel(table, text=f"#{u1.rank}", fg=green, anchor="w", font=t.fonts.title()) \
             .grid(row=0, column=1, sticky="w")
-        NookLabel(table, text=f"#{u2.rank}", fg=red, anchor="w", font=t.fonts.title()) \
+        WatariLabel(table, text=f"#{u2.rank}", fg=red, anchor="w", font=t.fonts.title()) \
             .grid(row=0, column=2, sticky="w")
 
         stats = [
@@ -175,9 +175,9 @@ class _NookAnalysis(NookFrame):
 
         for row, (label, va, vb, formatter, better) in enumerate(stats, start=1):
             ca, cb = self._get_stat_colors(va, vb, better)
-            NookLabel(table, text=label).grid(row=row, column=0, sticky="w")
-            NookLabel(table, text=formatter(va), fg=ca).grid(row=row, column=1, sticky="w")
-            NookLabel(table, text=formatter(vb), fg=cb).grid(row=row, column=2, sticky="w")
+            WatariLabel(table, text=label).grid(row=row, column=0, sticky="w")
+            WatariLabel(table, text=formatter(va), fg=ca).grid(row=row, column=1, sticky="w")
+            WatariLabel(table, text=formatter(vb), fg=cb).grid(row=row, column=2, sticky="w")
 
     def _get_stat_colors(self, va, vb, better: _StatDirection) -> tuple[str, str]:
         t = get_root(self).theme
@@ -206,14 +206,14 @@ class _NookAnalysis(NookFrame):
 
         self.last_active_labels.clear()
         for u, col in [(u1, t.palette.green), (u2, t.palette.red)]:
-            NookLabel(
+            WatariLabel(
                 self,
                 text=f"[#{u.rank}] {u.username}",
                 fg=col,
                 font=t.fonts.title()
             ).pack(anchor="w", pady=(t.spacing.top_py if u == u1 else 0))
             
-            label = NookLabel(self, text="")
+            label = WatariLabel(self, text="")
             label.pack(anchor="w")
             label._anchor_time = u.last_active
 
@@ -247,9 +247,9 @@ class _NookAnalysis(NookFrame):
         self._clear()
 
 
-class NookComparison(NookFrame):
-    _selection:  _NookSelection
-    _analysis:   _NookAnalysis
+class WatariComparison(WatariFrame):
+    _selection:  _WatariSelection
+    _analysis:   _WatariAnalysis
     _on_compare: callable
 
     def __init__(self, parent: tk.Widget, on_compare: callable):
@@ -268,14 +268,14 @@ class NookComparison(NookFrame):
     def _build(self):
         t = get_root(self).theme
 
-        self._selection = _NookSelection(self, on_change=self._on_compare)
+        self._selection = _WatariSelection(self, on_change=self._on_compare)
         self._selection.pack(fill=tk.X)
 
-        compare = NookActionLabel(self, text=config.BUTTON_COMPARE)
+        compare = WatariActionLabel(self, text=config.BUTTON_COMPARE)
         compare.bind("<Button-1>", lambda e: self._on_compare())
         compare.pack(fill=tk.X, pady=t.spacing.top_py)
 
-        self._analysis = _NookAnalysis(self)
+        self._analysis = _WatariAnalysis(self)
 
     def set_users(self, users: list[User]):
         self._selection.set_users(users)

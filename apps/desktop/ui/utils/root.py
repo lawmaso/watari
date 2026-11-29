@@ -4,8 +4,8 @@ import tkinter as tk
 
 
 if TYPE_CHECKING:  # prevents circular import
-    from apps.desktop.ui.app import Nook
+    from apps.desktop.ui.app import Watari
 
 
-def get_root(widget: tk.Widget) -> Nook:
+def get_root(widget: tk.Widget) -> Watari:
     return widget.winfo_toplevel()  # type: ignore[return-value]

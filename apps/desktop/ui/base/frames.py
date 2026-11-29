@@ -2,7 +2,7 @@ import tkinter as tk
 from apps.desktop.ui.utils.root import get_root
 
 
-class NookFrame(tk.Frame):
+class WatariFrame(tk.Frame):
     def __init__(self, parent: tk.Widget, **kwargs):
         t = get_root(parent).theme
 
@@ -11,7 +11,7 @@ class NookFrame(tk.Frame):
         super().__init__(parent, **kwargs)
 
 
-class NookSurfaceFrame(tk.Frame):
+class WatariSurfaceFrame(tk.Frame):
     def __init__(self, parent: tk.Widget, **kwargs):
         t = get_root(parent).theme
 

@@ -7,37 +7,37 @@ from typing import Callable
 import apps.desktop.ui.config as config
 from apps.desktop.core.analysis import *
 from apps.desktop.core.models import User
-from apps.desktop.ui.base.frames import NookFrame
-from apps.desktop.ui.components.comparison import NookComparison
-from apps.desktop.ui.components.header import NookHeader
-from apps.desktop.ui.components.leaderboard import NookLeaderboard
+from apps.desktop.ui.base.frames import WatariFrame
+from apps.desktop.ui.components.comparison import WatariComparison
+from apps.desktop.ui.components.header import WatariHeader
+from apps.desktop.ui.components.leaderboard import WatariLeaderboard
 
 
 @dataclass
-class NookTabState:
+class WatariTabState:
     users:      list[User] | None = None
     loading:    bool              = False
     error:      str        | None = None
 
 
-class NookLeaderboardTab(NookFrame):
-    header:          NookHeader
-    leaderboard:     NookLeaderboard
-    comparison:      NookComparison
-    state:           NookTabState
+class WatariLeaderboardTab(WatariFrame):
+    header:          WatariHeader
+    leaderboard:     WatariLeaderboard
+    comparison:      WatariComparison
+    state:           WatariTabState
     _on_load:        Callable[[], list[User]]
 
     def __init__(self, notebook: ttk.Notebook, on_load: Callable[[], list[User]]):
         super().__init__(notebook)
         self._on_load = on_load
-        self.state = NookTabState()
+        self.state = WatariTabState()
         self._build()
         self._refresh_leaderboard()
 
     def _build(self):
-        self.header = NookHeader(self, on_refresh=self._refresh_leaderboard)
-        self.comparison = NookComparison(self, on_compare=self._compare_users)
-        self.leaderboard = NookLeaderboard(self)
+        self.header = WatariHeader(self, on_refresh=self._refresh_leaderboard)
+        self.comparison = WatariComparison(self, on_compare=self._compare_users)
+        self.leaderboard = WatariLeaderboard(self)
 
         # IMPORTANT: build comparison first due to fixed width
         #   - without this ordering, pack_propagate=False has no effect

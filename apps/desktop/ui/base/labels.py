@@ -2,7 +2,7 @@ import tkinter as tk
 from apps.desktop.ui.utils.root import get_root
 
 
-class NookLabel(tk.Label):
+class WatariLabel(tk.Label):
     def __init__(self, parent, **kwargs):
         t = get_root(parent).theme
 
@@ -13,7 +13,7 @@ class NookLabel(tk.Label):
         super().__init__(parent, **kwargs)
 
 
-class NookHeaderLabel(tk.Label):
+class WatariHeaderLabel(tk.Label):
     def __init__(self, parent: tk.Widget, **kwargs):
         t = get_root(parent).theme
 
@@ -24,7 +24,7 @@ class NookHeaderLabel(tk.Label):
         super().__init__(parent, **kwargs)
 
 
-class NookStatLabel(tk.Label):
+class WatariStatLabel(tk.Label):
     def __init__(self, parent: tk.Widget, **kwargs):
         t = get_root(parent).theme
 
@@ -35,7 +35,7 @@ class NookStatLabel(tk.Label):
         super().__init__(parent, **kwargs)
 
 
-class NookActionLabel(tk.Label):
+class WatariActionLabel(tk.Label):
     def __init__(self, parent: tk.Widget, **kwargs):
         t = get_root(parent).theme
 

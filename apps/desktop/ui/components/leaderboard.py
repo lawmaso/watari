@@ -3,12 +3,12 @@ import tkinter.ttk as ttk
 from apps.desktop.core.models import User
 
 import apps.desktop.ui.config as config
-from apps.desktop.ui.base.frames import NookFrame
-from apps.desktop.ui.base.labels import NookHeaderLabel
+from apps.desktop.ui.base.frames import WatariFrame
+from apps.desktop.ui.base.labels import WatariHeaderLabel
 from apps.desktop.ui.utils.root import get_root
 
 
-class NookLeaderboard(NookFrame):
+class WatariLeaderboard(WatariFrame):
     _tree: ttk.Treeview
 
     def __init__(self, parent: tk.Widget):
@@ -25,15 +25,15 @@ class NookLeaderboard(NookFrame):
             pady=t.spacing.section_py
         )
 
-        NookHeaderLabel(self, text=config.LEADERBOARD_TEXT).pack(anchor="w")
+        WatariHeaderLabel(self, text=config.LEADERBOARD_TEXT).pack(anchor="w")
 
-        tree_frame = NookFrame(self, bg=t.palette.border)
+        tree_frame = WatariFrame(self, bg=t.palette.border)
         tree_frame.pack(fill=tk.BOTH, expand=True)
 
         yscroll = ttk.Scrollbar(tree_frame, orient="vertical",
-                                style="nook.Vertical.TScrollbar")
+                                style="watari.Vertical.TScrollbar")
         xscroll = ttk.Scrollbar(tree_frame, orient="horizontal",
-                                style="nook.Horizontal.TScrollbar")
+                                style="watari.Horizontal.TScrollbar")
 
         tree = ttk.Treeview(tree_frame,
             columns=list(t.columns.definitions.keys()),
@@ -41,7 +41,7 @@ class NookLeaderboard(NookFrame):
             yscrollcommand=yscroll.set,
             xscrollcommand=xscroll.set,
             selectmode="browse",
-            style="nook.Treeview"
+            style="watari.Treeview"
         )
 
         yscroll.config(command=tree.yview)

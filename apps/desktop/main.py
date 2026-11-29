@@ -1,6 +1,6 @@
 from apps.desktop.ui.api.client import get_api
-from apps.desktop.ui.app import Nook
+from apps.desktop.ui.app import Watari
 
 if __name__ == "__main__":
-    app = Nook(api=get_api())
+    app = Watari(api=get_api())
     app.mainloop()

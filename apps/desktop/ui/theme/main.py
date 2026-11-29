@@ -31,20 +31,20 @@ class Theme:
         c, f = self.palette, self.fonts
 
         self.style.configure(
-            "nook.TNotebook",
+            "watari.TNotebook",
             background=c.bg,
             borderwidth=0,
             tabmargins=[0, 0, 0, 0]
         )
         self.style.configure(
-            "nook.TNotebook.Tab",
+            "watari.TNotebook.Tab",
             background=c.surface,
             foreground=c.text_dim,
             font=f.title(),
             borderwidth=0,
         )
         self.style.map(
-            "nook.TNotebook.Tab",
+            "watari.TNotebook.Tab",
             background=[("selected", c.surface2), ("active", c.surface2)],
             foreground=[("selected", c.accent),   ("active", c.text)],
         )
@@ -65,7 +65,7 @@ class Theme:
         tk = self.style.master.tk
 
         self.style.configure(
-            "nook.Treeview",
+            "watari.Treeview",
             background=c.surface,
             foreground=c.text,
             fieldbackground=c.surface,
@@ -74,20 +74,20 @@ class Theme:
             borderwidth=0
         )
         self.style.configure(
-            "nook.Treeview.Heading",
+            "watari.Treeview.Heading",
             background=c.surface2,
             foreground=c.accent,
             font=f.button(),
             relief="flat"
         )
         self.style.map(
-            "nook.Treeview",
+            "watari.Treeview",
             background=[("selected", c.accent2)],
             foreground=[("selected", c.bg)]
         )
 
         self.style.configure(
-            "nook.Vertical.TScrollbar",
+            "watari.Vertical.TScrollbar",
             background=c.surface2,
             troughcolor=c.surface,
             arrowcolor=c.accent,
@@ -97,14 +97,14 @@ class Theme:
         # handles strange tkinter extension glitch;
         # resets styles when the scrollbar has no scroll area
         self.style.map(
-            "nook.Vertical.TScrollbar",
+            "watari.Vertical.TScrollbar",
             background=[("disabled", c.surface2), ("active", c.surface2), ("!active", c.surface2)],
             troughcolor=[("disabled", c.surface), ("active", c.surface), ("!active", c.surface)],
             arrowcolor=[("disabled", c.accent), ("active", c.accent), ("!active", c.accent)]
         )
 
         self.style.configure(
-            "nook.Horizontal.TScrollbar",
+            "watari.Horizontal.TScrollbar",
             background=c.surface2,
             troughcolor=c.surface,
             arrowcolor=c.accent,
@@ -114,7 +114,7 @@ class Theme:
         # handles strange tkinter extension glitch;
         # resets styles when the scrollbar has no scroll area
         self.style.map(
-            "nook.Horizontal.TScrollbar",
+            "watari.Horizontal.TScrollbar",
             background=[("disabled", c.surface2), ("active", c.surface2), ("!active", c.surface2)],
             troughcolor=[("disabled", c.surface), ("active", c.surface), ("!active", c.surface)],
             arrowcolor=[("disabled", c.accent), ("active", c.accent), ("!active", c.accent)]
@@ -136,7 +136,7 @@ class Theme:
         tk = self.style.master.tk
 
         self.style.configure(
-            "nook.TCombobox",
+            "watari.TCombobox",
             fieldbackground=c.surface2,
             background=c.surface2,
             foreground=c.text,
@@ -147,13 +147,13 @@ class Theme:
             relief="flat"
         )
         self.style.map(
-            "nook.TCombobox",
+            "watari.TCombobox",
             fieldbackground=[("readonly", c.surface2)],
             foreground=[("readonly", c.text)]
         )
 
         self.style.configure(
-            "nook.TCombobox.Vertical.TScrollbar",
+            "watari.TCombobox.Vertical.TScrollbar",
             background=c.surface2,
             troughcolor=c.surface,
             arrowcolor=c.accent,
@@ -163,7 +163,7 @@ class Theme:
         # handles strange tkinter extension glitch;
         # resets styles when the scrollbar has no scroll area
         self.style.map(
-            "nook.TCombobox.Vertical.TScrollbar",
+            "watari.TCombobox.Vertical.TScrollbar",
             background=[("disabled", c.surface2), ("active", c.surface2), ("!active", c.surface2)],
             troughcolor=[("disabled", c.surface), ("active", c.surface), ("!active", c.surface)],
             arrowcolor=[("disabled", c.accent), ("active", c.accent), ("!active", c.accent)]
@@ -182,7 +182,7 @@ class Theme:
         c, f = self.palette, self.fonts
 
         self.style.configure(
-            "nook.TButton",
+            "watari.TButton",
             background=c.surface2,
             foreground=c.accent,
             font=f.ui(),
@@ -191,13 +191,13 @@ class Theme:
         )
 
         # self.style.map(
-        #     "nook.TButton",
+        #     "watari.TButton",
         #     background=[("active", c.surface2), ("pressed", c.surface2)],
         #     foreground=[("active", c.accent),   ("pressed", c.accent)],
         # )
 
         # gets rid of focus border on button click
-        self.style.layout("nook.TButton",
+        self.style.layout("watari.TButton",
             [("Button.border", {"sticky": "nswe", "children":
                 [("Button.padding", {"sticky": "nswe", "children":
                     #[("Button.focus", {"sticky": "nswe", "children":
@@ -214,7 +214,7 @@ class Theme:
 
         try:
             self.style.master.tk.eval("set cb [ttk::combobox::PopdownWindow %s]" % cb)
-            self.style.master.tk.eval("$cb.f.sb configure -style nook.TCombobox.Vertical.TScrollbar")
+            self.style.master.tk.eval("$cb.f.sb configure -style watari.TCombobox.Vertical.TScrollbar")
         except Exception:
             pass  # the tk version doesn't support these evals
 
