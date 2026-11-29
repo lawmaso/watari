@@ -1,6 +1,6 @@
-# Nook Extension
+# Watari Extension
 
 ## UI
 <p align="center">
-    <img src="./assets/nook-extension.png" width="600px"/>
+    <img src="./assets/watari-extension.png" width="600px"/>
 </p>

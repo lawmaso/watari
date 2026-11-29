@@ -15,7 +15,7 @@ export default defineContentScript({
             if (button) {
                 button.click();
             } else {
-                console.error("[nook] No create button found");
+                console.error("[watari] No create button found");
             }
         }, state[GAMEOVER].min * 1000);
     }

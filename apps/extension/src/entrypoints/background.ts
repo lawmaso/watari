@@ -13,7 +13,7 @@ export default defineBackground(() => {
             }
 
             case "UPDATE_NOOKS": {
-                return await setState({ nooks: message.nooks });
+                return await setState({ wataris: message.wataris });
             }
 
             case "UPDATE_PAGE_CONFIG": {
@@ -31,7 +31,7 @@ export default defineBackground(() => {
             }
 
             default: {
-                console.error("[nook] Unknown message type:", (message as Message).type);
+                console.error("[watari] Unknown message type:", (message as Message).type);
                 return;
             }
         }

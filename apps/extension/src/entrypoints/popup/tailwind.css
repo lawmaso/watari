@@ -1,5 +1,5 @@
 /*
-Matching shadcn/ui theme based on ~/nook/ui/theme/palettes.py
+Matching shadcn/ui theme based on ~/watari/ui/theme/palettes.py
 
 #ThanksClaude
 */
@@ -102,7 +102,7 @@ Matching shadcn/ui theme based on ~/nook/ui/theme/palettes.py
     --sidebar-border: oklch(0.736 0.038 78.0);
     --sidebar-ring: oklch(0.708 0.083 211.8);
 
-    --nook-min-width: 400px;
+    --watari-min-width: 400px;
 }
 
 /* ---------------------------------------------------------------- */
@@ -162,7 +162,7 @@ Matching shadcn/ui theme based on ~/nook/ui/theme/palettes.py
     }
   body {
     @apply bg-background text-foreground;
-    min-width: var(--nook-min-width);
+    min-width: var(--watari-min-width);
     }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;

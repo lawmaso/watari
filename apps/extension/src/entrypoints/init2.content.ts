@@ -12,7 +12,7 @@ export default defineContentScript({
         setTimeout(() => {
             const button = document.querySelector(".button_green") as HTMLButtonElement;
             if (!button) {
-                console.error("[nook] No start button found");
+                console.error("[watari] No start button found");
             }
 
             button.click();

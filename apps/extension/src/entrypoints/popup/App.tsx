@@ -26,17 +26,17 @@ import {
 import { Map, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Rating } from "@/components/reui/rating";
-import { useNookState } from "./hooks/useNookState";
+import { useWatariState } from "./hooks/useWatariState";
 
 export default function App() {
     const {
         state,
         setOn,
-        updateNooks,
+        updateWataris,
         updatePageConfig,
         resetBounds,
         setLocalPageConfig
-    } = useNookState();
+    } = useWatariState();
 
     function createBoundsString(min: number, max: number) {
         return `${min}-${max}s`
@@ -51,7 +51,7 @@ export default function App() {
             <div className="flex justify-between">
                 <h1 className="flex items-center gap-1 text-lg font-semibold">
                     <Map className="text-primary" />
-                    Nook
+                    Watari
                 </h1>
                 <div className="flex gap-1">
                     <AlertDialog>
@@ -80,14 +80,14 @@ export default function App() {
             </div>
 
             <FieldGroup>
-                <FieldLabel htmlFor="nook-toggle" className="cursor-pointer">
+                <FieldLabel htmlFor="watari-toggle" className="cursor-pointer">
                     <Field orientation="horizontal">
                         <FieldContent>
                             <FieldTitle>On</FieldTitle>
                             <FieldDescription>Turn the app on or off</FieldDescription>
                         </FieldContent>
                         <Switch
-                            id="nook-toggle"
+                            id="watari-toggle"
                             checked={state.on}
                             onCheckedChange={() => setOn(!state.on)}
                             className="cursor-pointer"
@@ -116,10 +116,10 @@ export default function App() {
                                 <Kbd>{`${page}.php`}</Kbd>
                                 {page === INIT && (
                                     <Rating
-                                        rating={state.nooks}
+                                        rating={state.wataris}
                                         maxRating={3}
                                         editable
-                                        onRatingChange={updateNooks}
+                                        onRatingChange={updateWataris}
                                         // size="sm"
                                     />
                                 )}

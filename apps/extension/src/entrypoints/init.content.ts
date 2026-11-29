@@ -9,18 +9,18 @@ export default defineContentScript({
             return;
         }
 
-        function selectNooks(stars: number): boolean {
+        function selectWataris(stars: number): boolean {
             const STAR_COUNT_SELECTOR = "span > i";
 
             const classic = document.querySelector<HTMLFieldSetElement>("fieldset.sbp-sizes");
             if (!classic) {
-                console.error("[nook] No fieldset found");
+                console.error("[watari] No fieldset found");
                 return false;
             }
 
             const chips = classic.querySelectorAll<HTMLLabelElement>("label.sbp-chip");
             if (!chips) {
-                console.error("[nook] No chips found");
+                console.error("[watari] No chips found");
                 return false;
             }
 
@@ -31,7 +31,7 @@ export default defineContentScript({
 
             const input = match?.querySelector<HTMLInputElement>("input[type='radio']");
             if (!input) {
-                console.error(`[nook] No size chip found for ${stars} star(s)`);
+                console.error(`[watari] No size chip found for ${stars} star(s)`);
                 return false;
             }
 
@@ -39,15 +39,15 @@ export default defineContentScript({
             return true;
         }
 
-        const found = selectNooks(state.nooks);
+        const found = selectWataris(state.wataris);
         if (!found) {
-            console.error("[nook] No nook selection found");
+            console.error("[watari] No watari selection found");
             return;
         }
 
         const button = document.getElementById("sbp-go") as HTMLButtonElement;
         if (!button) {
-            console.error("[nook] No creation button found");
+            console.error("[watari] No creation button found");
             return;
         }
 

@@ -1,7 +1,7 @@
 import { Message, PageConfig, PageName, State } from "@/lib/app";
 import { useEffect, useState } from "react";
 
-export function useNookState() {
+export function useWatariState() {
     const [state, setState] = useState<State | null>(null);
 
     useEffect(() => {
@@ -17,7 +17,7 @@ export function useNookState() {
     return {
         state,
         setOn: (on: boolean) => send({ type: "SET_ON", on }),
-        updateNooks: (nooks: number) => send({ type: "UPDATE_NOOKS", nooks }),
+        updateWataris: (wataris: number) => send({ type: "UPDATE_NOOKS", wataris }),
         updatePageConfig: (page: PageName, config: Partial<PageConfig>) =>
             send({ type: "UPDATE_PAGE_CONFIG", page, config }),
         resetBounds: () => send({ type: "RESET_STATE" }),

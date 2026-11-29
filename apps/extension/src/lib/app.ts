@@ -29,7 +29,7 @@ export const PAGE_BOUNDS: Record<PageName, PageConfig> = {
 // The chosen min and max wait times on each .php page
 export type State = {
     on:       boolean,
-    nooks:    number,
+    wataris:    number,
     init:     PageConfig,
     init2:    PageConfig
     gameover: PageConfig
@@ -37,7 +37,7 @@ export type State = {
 
 export const DEFAULT_STATE: State = {
     on: true,
-    nooks: 3,
+    wataris: 3,
     init:     { on: true, min:  0, max: 2   },
     init2:    { on: true, min:  0, max: 2   },
     gameover: { on: true, min:  0, max: 2   }
@@ -46,7 +46,7 @@ export const DEFAULT_STATE: State = {
 export type Message =
     | { type: "GET_STATE" }
     | { type: "SET_ON", on: boolean }
-    | { type: "UPDATE_NOOKS", nooks: number }
+    | { type: "UPDATE_NOOKS", wataris: number }
     | { type: "UPDATE_PAGE_CONFIG", page: PageName, config: Partial<PageConfig> }
     | { type: "RESET_STATE" }
-    | { type: "SOLVE", n: number, nooks: number, shapes: Record<any, number[][]> };
+

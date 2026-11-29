@@ -6,7 +6,7 @@ import path from "path";
 export default defineConfig({
     manifest: {
         version: "0.1",
-        name: "Nook",
+        name: "Watari",
         description: "",
         permissions: ["storage"],
         host_permissions: [
