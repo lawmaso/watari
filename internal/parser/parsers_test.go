@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"nook/internal/models"
+	"watari/internal/models"
 )
 
 const epsilon = 1e-9

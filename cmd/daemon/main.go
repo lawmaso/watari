@@ -12,9 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"nook/internal/daemon"
-	"nook/internal/scraper"
-	"nook/internal/store"
+	"watari/internal/daemon"
+	"watari/internal/scraper"
+	"watari/internal/store"
 )
 
 func main() {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"nook/internal/models"
+	"watari/internal/models"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"nook/internal/models"
+	"watari/internal/models"
 
 	"github.com/PuerkitoBio/goquery"
 )

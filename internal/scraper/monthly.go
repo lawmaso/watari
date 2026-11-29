@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"nook/internal/models"
-	"nook/internal/parser"
+	"watari/internal/models"
+	"watari/internal/parser"
 )
 
 func parseMonthRow(r monthlyLeaderboardRow) (*models.User, error) {

@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"nook/internal/models"
-	"nook/internal/scraper"
+	"watari/internal/models"
+	"watari/internal/scraper"
 )
 
 func main() {

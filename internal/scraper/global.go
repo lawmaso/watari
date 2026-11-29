@@ -6,8 +6,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"nook/internal/models"
-	"nook/internal/parser"
+	"watari/internal/models"
+	"watari/internal/parser"
 )
 
 func parseGlobalRow(

@@ -1,4 +1,4 @@
-module nook
+module watari
 
 go 1.26.5
 

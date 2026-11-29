@@ -39,7 +39,7 @@ type UpsertUsersParams struct {
 }
 
 // ---------------------------
-// -- Nook Daemon queries ----
+// -- Watari Daemon queries ----
 // ---------------------------
 func (q *Queries) UpsertUsers(ctx context.Context, arg []UpsertUsersParams) *UpsertUsersBatchResults {
 	batch := &pgx.Batch{}

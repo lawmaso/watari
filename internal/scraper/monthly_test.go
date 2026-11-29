@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"nook/internal/models"
+	"watari/internal/models"
 )
 
 func validMonthlyRow() monthlyLeaderboardRow {

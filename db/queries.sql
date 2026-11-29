@@ -1,6 +1,6 @@
------------------------------
----- Nook Daemon queries ----
------------------------------
+-------------------------------
+---- Watari Daemon queries ----
+-------------------------------
 
 -- name: UpsertUsers :batchexec
 INSERT INTO users (uid, username, member_since)
@@ -43,9 +43,9 @@ INSERT INTO scrape_entries (
     @avg_time_s, @avg_points, @last_active
 );
 
---------------------------
----- Nook API queries ----
---------------------------
+----------------------------
+---- Watari API queries ----
+----------------------------
 
 -- name: GetLatestScrapes :many
 SELECT scrape_id, kind, scraped_at, duration_ms, period

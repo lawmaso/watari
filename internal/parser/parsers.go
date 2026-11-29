@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"nook/internal/models"
+	"watari/internal/models"
 )
 
 func UID(s string) (int, error) {

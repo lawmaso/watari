@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"nook/internal/models"
-	"nook/internal/scraper"
-	"nook/internal/sqlcgen"
+	"watari/internal/models"
+	"watari/internal/scraper"
+	"watari/internal/sqlcgen"
 )
 
 type Store struct {

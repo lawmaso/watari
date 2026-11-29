@@ -34,7 +34,7 @@ type GetLatestScrapesRow struct {
 }
 
 // ------------------------
-// -- Nook API queries ----
+// -- Watari API queries ----
 // ------------------------
 func (q *Queries) GetLatestScrapes(ctx context.Context, arg GetLatestScrapesParams) ([]GetLatestScrapesRow, error) {
 	rows, err := q.db.Query(ctx, getLatestScrapes, arg.Kind, arg.Limit)

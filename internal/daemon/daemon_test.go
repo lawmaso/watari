@@ -8,9 +8,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"nook/internal/models"
-	"nook/internal/scraper"
-	"nook/internal/store"
+	"watari/internal/models"
+	"watari/internal/scraper"
+	"watari/internal/store"
 )
 
 type scrapeFunc func(

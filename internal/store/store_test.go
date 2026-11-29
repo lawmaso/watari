@@ -11,8 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"nook/internal/models"
-	"nook/internal/scraper"
+	"watari/internal/models"
+	"watari/internal/scraper"
 )
 
 func TestScrapePeriod(t *testing.T) {
