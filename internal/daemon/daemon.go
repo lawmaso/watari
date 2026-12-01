@@ -36,42 +36,6 @@ type Store interface {
 	) error
 }
 
-type Job struct {
-	Leaderboard models.Leaderboard
-	Interval    time.Duration // time between scrapes
-	Timeout     time.Duration // time per scrape attempt
-}
-
-type Config struct {
-	Jobs    []Job
-	Backoff Backoff
-}
-
-func DefaultConfig() Config {
-	return Config{
-		Jobs: []Job{
-			// Monthly leaderboard scrape job
-			{
-				Leaderboard: models.MonthlyLeaderboard,
-				Interval:    1 * time.Hour,
-				Timeout:     30 * time.Second,
-			},
-			// Global leaderboard scrape job
-			{
-				Leaderboard: models.GlobalLeaderboard,
-				Interval:    2 * time.Hour,
-				Timeout:     1 * time.Minute,
-			},
-		},
-		Backoff: Backoff{
-			Initial:     1 * time.Second,
-			Max:         1 * time.Minute,
-			Factor:      2,
-			MaxAttempts: 4,
-		},
-	}
-}
-
 type Daemon struct {
 	scraper Scraper
 	store   Store

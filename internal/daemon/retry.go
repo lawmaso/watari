@@ -8,13 +8,6 @@ import (
 	"time"
 )
 
-type Backoff struct {
-	Initial     time.Duration
-	Max         time.Duration
-	Factor      float64
-	MaxAttempts int
-}
-
 // Calls a function fn using a [Backoff] configuration
 func retry(
 	ctx context.Context, b Backoff, log *slog.Logger,
