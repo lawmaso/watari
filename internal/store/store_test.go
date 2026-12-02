@@ -190,7 +190,7 @@ func TestStore_ScrapeMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if scrapeAttempts != expScrapeAttempts || persistAttempts != expScrapeAttempts {
+	if scrapeAttempts != expScrapeAttempts || persistAttempts != expPersistAttempts {
 		t.Errorf(
 			"attempts = {%d %d}, want {%d %d}",
 			scrapeAttempts, persistAttempts,
@@ -241,7 +241,7 @@ func TestStore_PersistHonorsCancelledContext(t *testing.T) {
 		statsAt(t0),
 		oneAttempt,
 	)
-	if err != nil {
+	if err == nil {
 		t.Errorf("PersistScrape with a cancelled context succeeded, want err")
 	}
 }
