@@ -33,9 +33,9 @@ type GetLatestScrapesRow struct {
 	Period     pgtype.Date        `json:"period"`
 }
 
-// ------------------------
+// --------------------------
 // -- Watari API queries ----
-// ------------------------
+// --------------------------
 func (q *Queries) GetLatestScrapes(ctx context.Context, arg GetLatestScrapesParams) ([]GetLatestScrapesRow, error) {
 	rows, err := q.db.Query(ctx, getLatestScrapes, arg.Kind, arg.Limit)
 	if err != nil {

@@ -38,9 +38,9 @@ type UpsertUsersParams struct {
 	MemberSince pgtype.Date `json:"member_since"`
 }
 
-// ---------------------------
+// -----------------------------
 // -- Watari Daemon queries ----
-// ---------------------------
+// -----------------------------
 func (q *Queries) UpsertUsers(ctx context.Context, arg []UpsertUsersParams) *UpsertUsersBatchResults {
 	batch := &pgx.Batch{}
 	for _, a := range arg {
