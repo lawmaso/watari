@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
+	tclog "github.com/testcontainers/testcontainers-go/log"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 )
 
@@ -49,6 +50,9 @@ func (db *testDB) init() error {
 		return fmt.Errorf("read migration: %w", err)
 	}
 	db.ddl = string(ddl)
+
+	// silence testcontainers' docker/container logs; errors are still returned
+	tclog.SetDefault(tclog.NewNoopLogger())
 
 	ctx := context.Background()
 	container, err := postgres.Run(ctx,
