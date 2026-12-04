@@ -4,15 +4,13 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"os"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"watari/internal/models"
 	"watari/internal/scraper"
+	"watari/internal/testdb"
 )
 
 func TestScrapePeriod(t *testing.T) {
@@ -58,61 +56,11 @@ func TestMemberSince(t *testing.T) {
 	}
 }
 
-// ===========================
-// ==== INTEGRATION TESTS ====
-// ===========================
-//
-// docker run --rm -e POSTGRES_PASSWORD=pw -p 5433:5432 postgres:16
-// export DATABASE_URL=postgres://postgres:pw@localhost:54322/postgres
-
-const schemaFile = "../../supabase/migrations/20261019030650_init_schema.sql"
+func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
 func newTestStore(t *testing.T) *Store {
 	t.Helper()
-
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set; skipping integration tests")
-	}
-
-	ctx := context.Background()
-
-	admin, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-
-	schema := fmt.Sprintf("test_%016x", rand.Uint64())
-	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
-		t.Fatalf("create schema: %v", err)
-	}
-
-	t.Cleanup(func() {
-		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
-		admin.Close()
-	})
-
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatalf("parse dsn: %v", err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = schema
-
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatalf("create pool: %v", err)
-	}
-	t.Cleanup(pool.Close)
-
-	ddl, err := os.ReadFile(schemaFile)
-	if err != nil {
-		t.Fatalf("read ddl: %v", err)
-	}
-	if _, err := pool.Exec(ctx, string(ddl)); err != nil {
-		t.Fatalf("apply schema: %v", err)
-	}
-
-	return New(pool)
+	return New(testdb.Pool(t))
 }
 
 var (
@@ -148,15 +96,13 @@ func byUID(users []*models.User) map[int]*models.User {
 	return m
 }
 
-const epsilon = 1e-9
-
 func assertSameUser(t *testing.T, got, want *models.User) {
 	t.Helper()
 	if got == nil {
 		t.Fatalf("user %d (@%s) missing", want.UID, want.Username)
 	}
 
-	near := func(a, b float64) bool { return math.Abs(b-a) < epsilon }
+	near := func(a, b float64) bool { return math.Abs(b-a) < 1e-9 }
 
 	if got.UID != want.UID || got.Rank != want.Rank || got.Username != want.Username ||
 		got.Solved != want.Solved || got.Attempted != want.Attempted || got.TotalPoints != want.TotalPoints ||
