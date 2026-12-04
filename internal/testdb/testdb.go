@@ -101,6 +101,14 @@ func Pool(t *testing.T) *pgxpool.Pool {
 		t.Skip("testdb: skipping integration test in -short mode")
 	}
 
+	db.once.Do(db.start)
+	if db.err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("testdb: %v", db.err)
+		}
+		t.Skipf("testdb: skipping integration test: %v", db.err)
+	}
+
 	ctx := context.Background()
 
 	schema := fmt.Sprintf("test_%016x", rand.Uint64())
