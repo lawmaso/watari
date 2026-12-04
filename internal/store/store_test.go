@@ -3,116 +3,39 @@ package store
 import (
 	"context"
 	"fmt"
-	"math"
-	"os"
 	"testing"
 	"time"
 
 	"watari/internal/models"
-	"watari/internal/scraper"
-	"watari/internal/testdb"
 )
 
-func TestScrapePeriod(t *testing.T) {
-	tests := []struct {
-		name string
-		at   time.Time
-	}{
-		{"first of month", time.Date(2026, time.April, 1, 0, 0, 0, 0, models.SiteLocation)},
-		{"middle of month", time.Date(2026, time.April, 15, 4, 44, 0, 0, models.SiteLocation)},
-		{"last of month", time.Date(2026, time.April, 30, 0, 0, 0, 0, models.SiteLocation)},
-		{"last instant of month", time.Date(2026, time.April, 30, 23, 59, 59, 999_999_999, models.SiteLocation)},
-		{"utc rolled over, site has not", time.Date(2026, time.May, 1, 3, 0, 0, 0, time.UTC)},
+func TestPersistScrape_WithUsers(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+	ctx := context.Background()
+
+	// out of UID order to exercise underlying sort on UID
+	want := []*models.User{fullUser(3, "carol", 1), fullUser(1, "alice", 3), fullUser(2, "bob", 2)}
+
+	if err := st.PersistScrape(ctx, models.GlobalLeaderboard, want, statsAt(t0), oneAttempt); err != nil {
+		t.Fatal(err)
 	}
 
-	want := time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC)
+	if c := countRows(t, st); c != (rowCounts{scrapes: 1, users: 3, entries: 3}) {
+		t.Fatalf("rows = %+v, want 1 scrape, 3 users, 3 entries", c)
+	}
 
-	for _, tt := range tests {
-		t.Run("monthly/"+tt.name, func(t *testing.T) {
-			got := scrapePeriod(models.MonthlyLeaderboard, tt.at)
-			if !got.Valid || !got.Time.Equal(want) {
-				t.Errorf("period = %+v, want %+v", got, want)
-			}
-		})
-
-		t.Run("global/"+tt.name, func(t *testing.T) {
-			if got := scrapePeriod(models.GlobalLeaderboard, tt.at); got.Valid {
-				t.Errorf("period = %+v, want NULL", got)
-			}
-		})
+	users := loadUsers(t, st)
+	entries := loadEntries(t, st, onlyScrapeID(t, st))
+	for _, u := range want {
+		if users[u.UID].username != u.Username {
+			t.Errorf("users[%d].username = %q, want %q", u.UID, users[u.UID].username, u.Username)
+		}
+		assertSameUser(t, entries[u.UID], u)
 	}
 }
 
-func TestMemberSince(t *testing.T) {
-	if got := memberSince(time.Time{}); got.Valid {
-		t.Errorf("memberSince(zero) = %+v, want NULL", got)
-	}
-
-	joined := time.Date(2026, time.April, 8, 2, 22, 0, 0, models.SiteLocation)
-	want := time.Date(2026, time.April, 8, 0, 0, 0, 0, time.UTC)
-
-	if got := memberSince(joined); !got.Valid || !got.Time.Equal(want) {
-		t.Errorf("memberSince(%v) = %+v, want %v", joined, got, want)
-	}
-}
-
-func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
-
-func newTestStore(t *testing.T) *Store {
-	t.Helper()
-	return New(testdb.Pool(t))
-}
-
-var (
-	t0         = time.Date(2026, time.April, 19, 12, 0, 0, 0, time.UTC)
-	oneAttempt = Attempts{Scrape: 1, Persist: 1}
-)
-
-func testUser(uid int, username string, rank int) *models.User {
-	return &models.User{
-		UID:        uid,
-		Rank:       rank,
-		Username:   username,
-		LastActive: t0,
-	}
-}
-
-func statsAt(at time.Time) *scraper.Stats {
-	return &scraper.Stats{At: at, Duration: 800 * time.Millisecond}
-}
-
-func persist(t *testing.T, st *Store, lb models.Leaderboard, at time.Time, users ...*models.User) {
-	t.Helper()
-	if err := st.PersistScrape(context.Background(), lb, users, statsAt(at), oneAttempt); err != nil {
-		t.Fatalf("PersistScrape: %v", err)
-	}
-}
-
-func byUID(users []*models.User) map[int]*models.User {
-	m := make(map[int]*models.User, len(users))
-	for _, u := range users {
-		m[u.UID] = u
-	}
-	return m
-}
-
-func assertSameUser(t *testing.T, got, want *models.User) {
-	t.Helper()
-	if got == nil {
-		t.Fatalf("user %d (@%s) missing", want.UID, want.Username)
-	}
-
-	near := func(a, b float64) bool { return math.Abs(b-a) < 1e-9 }
-
-	if got.UID != want.UID || got.Rank != want.Rank || got.Username != want.Username ||
-		got.Solved != want.Solved || got.Attempted != want.Attempted || got.TotalPoints != want.TotalPoints ||
-		!near(got.AcceptanceRate, want.AcceptanceRate) || !near(got.AverageTime, want.AverageTime) ||
-		!near(got.AveragePoints, want.AveragePoints) || !got.LastActive.Equal(want.LastActive) {
-		t.Errorf("user round-trip mismatch:\n got  %+v\n want %+v", got, want)
-	}
-}
-
-func TestStore_ScrapeMetadata(t *testing.T) {
+func TestPersistScrape_ScrapeMetadata(t *testing.T) {
 	t.Parallel()
 	st := newTestStore(t)
 	ctx := context.Background()
@@ -153,29 +76,35 @@ func TestStore_ScrapeMetadata(t *testing.T) {
 	}
 }
 
-func TestStore_FailedPersistRollsBack(t *testing.T) {
+func TestPersistScrape_UpdatesUsersAcrossScrapes(t *testing.T) {
 	t.Parallel()
 	st := newTestStore(t)
-	ctx := context.Background()
 
-	dupes := []*models.User{testUser(88, "a", 1), testUser(88, "b", 2)}
-	if err := st.PersistScrape(ctx, models.MonthlyLeaderboard, dupes, statsAt(t0), oneAttempt); err == nil {
-		t.Fatal("PersistScrapw with duplicate UIDs succeeded, want err")
+	persist(t, st, models.MonthlyLeaderboard, t0, testUser(1, "old_name", 1))
+	persist(t, st, models.MonthlyLeaderboard, t0.Add(time.Hour), testUser(1, "new_name", 1))
+
+	if c := countRows(t, st); c != (rowCounts{scrapes: 2, users: 1, entries: 2}) {
+		t.Fatalf("rows = %+v, want 2 scrapes, 1 user, 2 entries", c)
 	}
-
-	var scrapes, users int
-	if err := st.pool.QueryRow(ctx,
-		`SELECT (SELECT COUNT(*) FROM scrapes), (SELECT COUNT(*) FROM users)`,
-	).Scan(&scrapes, &users); err != nil {
-		t.Fatal(err)
-	}
-
-	if math.Max(float64(scrapes), float64(users)) > 0 {
-		t.Errorf("after rollback: %d scrapes, %d users, want 0 and 0", scrapes, users)
+	if got := loadUsers(t, st)[1].username; got != "new_name" {
+		t.Errorf("username = %q, want new_name", got)
 	}
 }
 
-func TestStore_PersistHonorsCancelledContext(t *testing.T) {
+func TestPersistScrape_DuplicateUIDs(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+
+	dupes := []*models.User{testUser(88, "a", 1), testUser(88, "b", 2)}
+	err := st.PersistScrape(context.Background(), models.MonthlyLeaderboard, dupes, statsAt(t0), oneAttempt)
+	assertErrContains(t, err, "duplicate uid: 88")
+
+	if c := countRows(t, st); c != (rowCounts{}) {
+		t.Errorf("rows after failure = %+v, want none", c)
+	}
+}
+
+func TestPersistScrape_CancelledContext(t *testing.T) {
 	t.Parallel()
 	st := newTestStore(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -192,7 +121,70 @@ func TestStore_PersistHonorsCancelledContext(t *testing.T) {
 	}
 }
 
-func TestStore_PersistScrapeFailure(t *testing.T) {
+func TestPersistScrape_InsertScrapeFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		attempts Attempts
+	}{
+		{"scrape_attempts violates CHECK", Attempts{Scrape: 0, Persist: 1}},
+		{"persist_attempts violates CHECK", Attempts{Scrape: 1, Persist: 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			st := newTestStore(t)
+
+			users := []*models.User{fullUser(1, "alice", 1)}
+			err := st.PersistScrape(context.Background(), models.MonthlyLeaderboard, users, statsAt(t0), tt.attempts)
+
+			assertErrContains(t, err, "insert scrape")
+			assertPgError(t, err, checkViolation)
+
+			if c := countRows(t, st); c != (rowCounts{}) {
+				t.Errorf("rows after failure = %+v, want none", c)
+			}
+		})
+	}
+}
+
+func TestPersistScrape_UpsertUsersFails(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+	rejectUsername(t, st, "mallory")
+
+	users := []*models.User{fullUser(1, "alice", 1), fullUser(2, "mallory", 2)}
+	err := st.PersistScrape(context.Background(), models.MonthlyLeaderboard, users, statsAt(t0), oneAttempt)
+
+	assertErrContains(t, err, `upsert user "mallory"`)
+	assertPgError(t, err, checkViolation)
+
+	// the scrape row and alice were written inside the tx and must be rolled back
+	if c := countRows(t, st); c != (rowCounts{}) {
+		t.Errorf("rows after failure = %+v, want none", c)
+	}
+}
+
+func TestPersistScrape_InsertEntriesFails(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+
+	// rank 0 passes upsertUsers (users has no rank) but violates scrape_entries CHECK (rank > 0)
+	users := []*models.User{fullUser(1, "alice", 1), fullUser(2, "bob", 0)}
+	err := st.PersistScrape(context.Background(), models.MonthlyLeaderboard, users, statsAt(t0), oneAttempt)
+
+	assertErrContains(t, err, "copy entries")
+	assertPgError(t, err, checkViolation)
+
+	// users were upserted successfully before the copy failed; all of it must roll back
+	if c := countRows(t, st); c != (rowCounts{}) {
+		t.Errorf("rows after failure = %+v, want none", c)
+	}
+}
+
+func TestPersistScrapeFailure(t *testing.T) {
 	t.Parallel()
 	st := newTestStore(t)
 	ctx := context.Background()
