@@ -1,0 +1,89 @@
+name: golang CI
+
+on:
+  push:
+    branches: [main]
+    paths: &go-paths
+      - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - "sqlc.yaml"
+      - "db/**.sql"
+      - "supabase/migrations/**.sql"
+      - ".github/workflows/go.yml"
+  pull_request:
+    branches: [main]
+    paths: *go-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: lint & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go mod tidy
+        run: go mod tidy -diff
+
+      - name: go build
+        run: go build ./...
+
+      # only reports vulns in code paths the module actually calls
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  sqlc:
+    name: sqlc generated code is current
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: sqlc-dev/setup-sqlc@v4
+        with:
+          sqlc-version: "1.31.1" # NOTE: sync with internal/sqlcgen header
+
+      - name: sqlc diff
+        run: sqlc diff
+
+  test:
+    name: test
+    runs-on: ubuntu-latest # has docker; integration tests start postgres via internal/testdb
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: go test
+        # -race for daemon sync tests
+        # -count=1 to ignore cached results
+        # -shuffle=on to uncover hidden deps
+        run: go test -race -count=1 -shuffle=on ./...
