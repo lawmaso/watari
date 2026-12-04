@@ -38,15 +38,17 @@ class _WatariSelector(WatariFrame):
         self._combobox.bind("<<ComboboxSelected>>", lambda e: self._combobox.selection_clear())
         self._variable.trace_add("write", lambda *_: self._combobox.selection_clear())
 
+        # NOTE: UP=better rank on leaderboard, DOWN=worser rank on leaderboard
+        # maps directly to how an actual leaderboard is visualized
         ttk.Button(self,
             text=config.BUTTON_UP,
-            command=self._increase_current,
+            command=self._improve_rank,
             style="watari.TButton"
         ).pack(side=tk.RIGHT)
 
         ttk.Button(self, 
             text=config.BUTTON_DOWN,
-            command=self._decrease_current,
+            command=self._worsen_rank,
             style="watari.TButton"
         ).pack(side=tk.RIGHT)
 
@@ -63,7 +65,7 @@ class _WatariSelector(WatariFrame):
     def set_current(self, index: int):
         self._combobox.current(index)
 
-    def _increase_current(self):
+    def _worsen_rank(self):
         max_index = len(self._combobox["values"]) - 1
         curr_index = self.get_current()
 
@@ -72,7 +74,7 @@ class _WatariSelector(WatariFrame):
             self.set_current(min(max_index, self.get_current() + 1))
             self._on_change()
 
-    def _decrease_current(self):
+    def _improve_rank(self):
         curr_index = self.get_current()
 
         # can only decrease if index is not 0th one
