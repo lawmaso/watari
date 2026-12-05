@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"watari/internal/backoff"
 	"watari/internal/models"
 	"watari/internal/scraper"
 	"watari/internal/store"
@@ -32,7 +33,7 @@ func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 // Real time, so keep backoffs tiny and the interval long enough that a second
 // cycle never starts during a test
 var integrationConfig = Config{
-	Backoff: Backoff{
+	Backoff: backoff.Policy{
 		Initial:     time.Millisecond,
 		Max:         5 * time.Millisecond,
 		Factor:      2,

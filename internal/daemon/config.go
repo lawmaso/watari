@@ -6,17 +6,12 @@ import (
 	"log/slog"
 	"time"
 
+	"watari/internal/backoff"
 	"watari/internal/models"
 )
 
 // The shortest allowed time between scrape attempts
 const MinInterval = 10 * time.Minute
-
-// Upper bounds for retry backoffs
-const (
-	MaxBackoff       = 1 * time.Hour
-	MaxBackoffFactor = 10
-)
 
 type Job struct {
 	Leaderboard models.Leaderboard
@@ -24,16 +19,9 @@ type Job struct {
 	Timeout     time.Duration // time per scrape attempt
 }
 
-type Backoff struct {
-	Initial     time.Duration
-	Max         time.Duration
-	Factor      float64
-	MaxAttempts int
-}
-
 type Config struct {
 	Jobs    []Job
-	Backoff Backoff
+	Backoff backoff.Policy
 }
 
 func DefaultConfig() Config {
@@ -50,7 +38,7 @@ func DefaultConfig() Config {
 				Timeout:     1 * time.Minute,
 			},
 		},
-		Backoff: Backoff{
+		Backoff: backoff.Policy{
 			Initial:     1 * time.Second,
 			Max:         1 * time.Minute,
 			Factor:      2,
@@ -93,38 +81,8 @@ func (c Config) Validate() error {
 		}
 	}
 
-	if err := c.Backoff.validate(); err != nil {
+	if err := c.Backoff.Validate(); err != nil {
 		errs = append(errs, err)
-	}
-
-	return errors.Join(errs...)
-}
-
-func (b Backoff) validate() error {
-	var errs []error
-
-	// retry() only ever multiplies delay, so 0 would retry with no wait at all
-	if b.Initial <= 0 {
-		errs = append(errs, fmt.Errorf("backoff: initial must be positive, got %v", b.Initial))
-	}
-	if b.Max < b.Initial {
-		errs = append(errs, fmt.Errorf(
-			"backoff: max %v must be >= initial %v", b.Max, b.Initial,
-		))
-	}
-	// Bounding max and factor keeps retry()'s float->Duration conversion from
-	// overflowing into a negative delay (which would panic in rand.N)
-	if b.Max > MaxBackoff {
-		errs = append(errs, fmt.Errorf("backoff: max %v exceeds limit %v", b.Max, MaxBackoff))
-	}
-	// Negated form also rejects NaN
-	if !(b.Factor >= 1 && b.Factor <= MaxBackoffFactor) {
-		errs = append(errs, fmt.Errorf(
-			"backoff: factor must be between 1 and %v, got %v", MaxBackoffFactor, b.Factor,
-		))
-	}
-	if b.MaxAttempts < 1 {
-		errs = append(errs, fmt.Errorf("backoff: max attempts must be >= 1, got %d", b.MaxAttempts))
 	}
 
 	return errors.Join(errs...)
@@ -144,6 +102,7 @@ func (c Config) LogValue() slog.Value {
 		"max", c.Backoff.Max,
 		"factor", c.Backoff.Factor,
 		"max_attempts", c.Backoff.MaxAttempts,
+		"jitter", c.Backoff.Jitter.String(),
 	))
 	return slog.GroupValue(attrs...)
 }

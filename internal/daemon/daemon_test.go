@@ -8,6 +8,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"watari/internal/backoff"
 	"watari/internal/models"
 	"watari/internal/scraper"
 	"watari/internal/store"
@@ -165,10 +166,10 @@ var (
 	}
 )
 
-var testBackoff = Backoff{
+var testBackoff = backoff.Policy{
 	Initial:     1 * time.Second,
-	Max:         10 * time.Second,
 	Factor:      2,
+	Max:         10 * time.Second,
 	MaxAttempts: 3,
 }
 

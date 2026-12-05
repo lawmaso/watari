@@ -7,6 +7,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"watari/internal/backoff"
 )
 
 var (
@@ -15,7 +17,7 @@ var (
 )
 
 // Pre-jitter delays
-var retryBackoff = Backoff{
+var retryBackoff = backoff.Policy{
 	Initial:     time.Second,
 	Max:         4 * time.Second,
 	Factor:      2,

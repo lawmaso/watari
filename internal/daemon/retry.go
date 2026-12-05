@@ -4,16 +4,18 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"math/rand/v2"
 	"time"
+
+	"watari/internal/backoff"
 )
 
-// Calls a function fn using a [Backoff] configuration
+// Calls a function fn, waiting between attempts per [backoff.Policy] p
 func retry(
-	ctx context.Context, b Backoff, log *slog.Logger,
+	ctx context.Context, p backoff.Policy, log *slog.Logger,
 	op string, fn func(context.Context) error,
 ) error {
-	delay := b.Initial
+	// fresh state per call; p is shared read-only across jobs
+	delays := p.Start()
 
 	for attempt := 1; ; attempt++ {
 		err := fn(ctx)
@@ -29,11 +31,11 @@ func retry(
 		}
 
 		// Ran out of retry attempts
-		if attempt >= b.MaxAttempts {
+		if attempt >= p.MaxAttempts {
 			return fmt.Errorf("%s: gave up after %d attempts: %w", op, attempt, err)
 		}
 
-		wait := delay/2 + rand.N(delay/2+1)
+		wait := delays.Next()
 		log.Warn(
 			"attempt failed, backing off", "op",
 			op, "attempt", attempt, "retry_in", wait,
@@ -47,7 +49,5 @@ func retry(
 			return fmt.Errorf("%s: %w", op, ctx.Err())
 		case <-t.C:
 		}
-
-		delay = min(time.Duration(float64(delay)*b.Factor), b.Max)
 	}
 }
