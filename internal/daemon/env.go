@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"watari/internal/backoff"
 	"watari/internal/models"
 )
 
@@ -21,6 +22,7 @@ const (
 	envBackoffMax         = EnvPrefix + "BACKOFF_MAX"
 	envBackoffFactor      = EnvPrefix + "BACKOFF_FACTOR"
 	envBackoffMaxAttempts = EnvPrefix + "BACKOFF_MAX_ATTEMPTS"
+	envBackoffJitter      = EnvPrefix + "BACKOFF_JITTER"
 )
 
 // Per-job keys are derived from the leaderboard's DB kind, so a new
@@ -63,6 +65,7 @@ func ConfigFromEnv(base Config, environ []string) (Config, EnvReport, error) {
 	p.duration(envBackoffMax, &cfg.Backoff.Max)
 	p.float(envBackoffFactor, &cfg.Backoff.Factor)
 	p.int(envBackoffMaxAttempts, &cfg.Backoff.MaxAttempts)
+	p.jitter(envBackoffJitter, &cfg.Backoff.Jitter)
 	p.jobs(envJobs, &cfg.Jobs)
 
 	report := EnvReport{Overrides: p.overrides}
@@ -166,6 +169,22 @@ func (p *envParser) int(key string, ptr *int) {
 	}
 
 	*ptr = n
+	p.overrides = append(p.overrides, key)
+}
+
+func (p *envParser) jitter(key string, ptr *backoff.Jitter) {
+	v, ok := p.get(key)
+	if !ok {
+		return
+	}
+
+	j, err := backoff.ParseJitter(v)
+	if err != nil {
+		p.fail(key, err)
+		return
+	}
+
+	*ptr = j
 	p.overrides = append(p.overrides, key)
 }
 

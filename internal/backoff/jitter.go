@@ -1,6 +1,9 @@
 package backoff
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Jitter picks how a Sequence randomizes its waits
 //
@@ -37,4 +40,14 @@ func (j Jitter) String() string {
 		return fmt.Sprintf("Jitter(%d)", int(j))
 	}
 	return jitterNames[j]
+}
+
+// ParseJitter returns the Jitter named s, the inverse of [Jitter.String]
+func ParseJitter(s string) (Jitter, error) {
+	for j, name := range jitterNames {
+		if s == name {
+			return Jitter(j), nil
+		}
+	}
+	return 0, fmt.Errorf("unknown jitter %q (want one of %s)", s, strings.Join(jitterNames[:], ", "))
 }
