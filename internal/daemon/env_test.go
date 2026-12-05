@@ -35,6 +35,7 @@ func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 		"WATARI_BACKOFF_MAX=30s",
 		"WATARI_BACKOFF_FACTOR=1.5",
 		"WATARI_BACKOFF_MAX_ATTEMPTS=6",
+		"WATARI_BACKOFF_JITTER=decorrelated",
 
 		// non-prefixed vars should be left alone
 		"DATABASE_URL=postgres://watari:watari@prod_db",
@@ -47,11 +48,17 @@ func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 	want := DefaultConfig()
 	want.Jobs[0].Interval = 90 * time.Minute
 	want.Jobs[1].Timeout = 45 * time.Second
-	want.Backoff = backoff.Policy{Initial: 2 * time.Second, Max: 30 * time.Second, Factor: 1.5, MaxAttempts: 6}
+	want.Backoff = backoff.Policy{
+		Initial:     2 * time.Second,
+		Max:         30 * time.Second,
+		Factor:      1.5,
+		MaxAttempts: 6,
+		Jitter:      backoff.Decorrelated,
+	}
 	assertConfigEqual(t, cfg, want)
 
 	wantApplied := []string{
-		"WATARI_BACKOFF_FACTOR", "WATARI_BACKOFF_INITIAL", "WATARI_BACKOFF_MAX",
+		"WATARI_BACKOFF_FACTOR", "WATARI_BACKOFF_INITIAL", "WATARI_BACKOFF_JITTER", "WATARI_BACKOFF_MAX",
 		"WATARI_BACKOFF_MAX_ATTEMPTS", "WATARI_GLOBAL_TIMEOUT", "WATARI_MONTHLY_INTERVAL",
 	}
 	if !slices.Equal(report.Overrides, wantApplied) {
@@ -127,6 +134,11 @@ func TestConfigFromEnv_Errors(t *testing.T) {
 			"fractional max attempts",
 			[]string{"WATARI_BACKOFF_MAX_ATTEMPTS=2.5"},
 			[]string{"WATARI_BACKOFF_MAX_ATTEMPTS:", "invalid syntax"},
+		},
+		{
+			"unknown jitter",
+			[]string{"WATARI_BACKOFF_JITTER=random"},
+			[]string{"WATARI_BACKOFF_JITTER:", `unknown jitter "random"`},
 		},
 		{
 			"interval typo below floor",

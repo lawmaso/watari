@@ -147,3 +147,18 @@ func TestJitter_String(t *testing.T) {
 		}
 	}
 }
+
+func TestParseJitter(t *testing.T) {
+	for _, j := range []Jitter{Equal, None, Full, Decorrelated} {
+		got, err := ParseJitter(j.String())
+		if err != nil || got != j {
+			t.Errorf("ParseJitter(%q) = %v, %v, want %v", j.String(), got, err, j)
+		}
+	}
+
+	for _, s := range []string{"", "Full", "exponential"} {
+		if _, err := ParseJitter(s); err == nil {
+			t.Errorf("ParseJitter(%q) succeeded, want error", s)
+		}
+	}
+}
