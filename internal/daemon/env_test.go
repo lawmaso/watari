@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"watari/internal/backoff"
 	"watari/internal/models"
 )
 
@@ -46,7 +47,7 @@ func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 	want := DefaultConfig()
 	want.Jobs[0].Interval = 90 * time.Minute
 	want.Jobs[1].Timeout = 45 * time.Second
-	want.Backoff = Backoff{Initial: 2 * time.Second, Max: 30 * time.Second, Factor: 1.5, MaxAttempts: 6}
+	want.Backoff = backoff.Policy{Initial: 2 * time.Second, Max: 30 * time.Second, Factor: 1.5, MaxAttempts: 6}
 	assertConfigEqual(t, cfg, want)
 
 	wantApplied := []string{
