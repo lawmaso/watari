@@ -273,3 +273,63 @@ BEGIN
     ORDER BY a.bucket;
 END
 $$;
+
+-- Build a generalized histogram for a metric
+CREATE FUNCTION metric_histogram(
+    p_curr   BIGINT,
+    p_prev   BIGINT,
+    p_metric TEXT,
+    p_bins   INT DEFAULT 20
+)
+RETURN TABLE (
+    bin    INT,
+    lo     DOUBLE PRECISION,
+    hi     DOUBLE PRECISION,
+    n_now  INT,
+    n_then INT
+)
+LANGUAGE plpgsql STABLE
+SET search_path FROM CURRENT
+AS $$
+#variable_conflict use_column
+BEGIN
+    PERFORM assert_metric(p_metric);
+    IF p_bins IS NULL or p_bins < 1 OR p_bins > 100 THEN
+        RAISE EXCEPTION 'bins must be in [1, 100]' USING ERRCODE = '22023';
+    END IF;
+
+    RETURN QUERY
+    WITH v AS (
+        SELECT true AS is_now, entry_metric(e1, p_metric) AS x
+        FROM scrape_entries e1 WHERE e1.scrape_id = p_curr
+        UNION ALL
+        SELECT false, entry_metric(e2, p_metric)
+        FROM scrape_entries e2 WHERE e2.scrape_id = p_prev
+    ), r AS (
+        SELECT
+            MIN(v.x) AS lo
+            CASE
+                WHEN MAX(v.x) > MIN(v.x) THEN MAX(v.x)
+                ELSE MIN(v.x) + 1
+            END AS hi
+        FROM v
+    ), b AS (
+        SELECT
+            LEAST(width_bucket(v.x, r.lo, r.hi, p_bins), p_bins) AS bin,
+            v.is_now
+        FROM v, r
+    )
+    SELECT
+        g.bin,
+        r.lo + (g.bin - 1) * (r.hi - r.lo) / p_bins,
+        r.lo + g.bin * (r.hi - r.lo) / p_bins,
+        (COUNT(b.bin) FILTER (WHERE b.is_now))::INT,
+        (COUNT(b.bin) FILTER (WHERE NOT b.is_now))::INT
+    FROM r
+    CROSS JOIN GENERATE_SERIES(1, p_bins) AS g(bin)
+    LEFT JOIN b ON b.bin = g.bin
+    WHERE r.lo IS NOT NULL
+    GROUP BY g.bin, r.lo, r.hi
+    ORDER BY g.bin;
+END
+$$;
