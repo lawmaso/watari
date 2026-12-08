@@ -158,3 +158,118 @@ AS $$
     JOIN users u on u.uid = COALESCE(curr.uid, prev.uid)
     ORDER BY curr.rank ASC, prev.rank ASC, u.uid
 $$;
+
+-- Validate a time range and determine the unit to bucket it by
+CREATE FUNCTION resolve_bucket(p_from TIMESTAMPTZ, p_to TIMESTAMPTZ, p_bucket TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql IMMUTABLE
+AS $$
+DECLARE
+    span   INTERVAL;
+    bucket TEXT;
+BEGIN
+    IF p_from IS NULL OR p_to IS NULL or p_from >= p_to THEN
+        RAISE EXCEPTION 'range must have from < to' USING ERRCODE = '22023';
+    END IF;
+
+    span := p_to - p_from;
+    IF span > INTERVAL '1000 days' THEN
+        RAISE EXCEPTION 'range longer than 1000 days' USING ERRCODE = '22023';
+    END IF;
+
+    bucket := COALESCE(p_bucket CASE
+        WHEN span <= INTERVAL '4 days'   THEN 'hour'
+        WHEN span <= INTERVAL '180 days' THEN 'day'
+        ELSE 'week'
+    END);
+
+    IF bucket NOT IN ('hour', 'day', 'week') THEN
+        RAISE EXCEPTION 'unknown bucket %', bucket USING ERRCODE = '22023';
+    END IF;
+
+    IF EXTRACT(EPOCH FROM span) / EXTRACT(EPOCH FROM ('1' || bucket)::INTERVAL) > 1000 THEN
+        RAISE EXCEPTION 'range has more than 1000 buckets', bucket USING ERRCODE = '22023';
+    END IF;
+
+    RETURN bucket;
+END
+$$;
+
+-- Map a leaderboard over time
+CREATE FUNCTION leaderboard_series(
+    p_kind   leaderboard,
+    p_metric TEXT,
+    p_from   TIMESTAMPTZ,
+    p_to     TIMESTAMPTZ,
+    p_bucket TEXT DEFAULT NULL
+)
+RETURNS TABLE (
+    bucket       TIMESTAMPTZ,
+    scrape_id    BIGINT,
+    scraped_at   TIMESTAMPTZ,
+    players      INT,
+    mean         DOUBLE PRECISION,
+    min          DOUBLE PRECISION,
+    p10          DOUBLE PRECISION,
+    p25          DOUBLE PRECISION,
+    median       DOUBLE PRECISION,
+    p75          DOUBLE PRECISION,
+    p90          DOUBLE PRECISION,
+    max          DOUBLE PRECISION,
+    top1_points  INT,
+    top10_points INT,
+    top25_points INT,
+    top50_points INT,
+)
+LANGUGE plpgsql STABLE
+SET search_path FROM CURRENT
+AS $$
+#variable_conflict use_column
+DECLARE
+    unit TEXT;
+BEGIN
+    PERFORM assert_metric(p_metric);
+
+    IF p_kind = 'monthly' AND
+       date_trunc('month', p_from, 'America/New_York') <> date_trunc('month', p_to, 'America/New_York')
+    THEN
+        RAISE EXCEPTION 'monthly range must be in the same period' USING ERRCODE = '22023'
+    END IF;
+
+    RETURN QUERY
+    WITH picked AS (
+        SELECT DISTINCT ON (1)
+            date_trunc(unit, s.scraped_at, 'America/New_York') AS bucket,
+            s.scrape_id,
+            s.scrape_at
+        FROM scrapes s
+        WHERE s.kind = p_kind AND s.scraped_at BETWEEN p_from AND p_to
+        ORDER BY 1, s.scraped_at DESC
+    ), agg AS (
+        SELECT
+            p.bucket, p.scraped_id, p.scraped_at,
+            COUNT(*)::int AS players,
+            AVG(entry_metric(e, p_metric)) AS mean,
+            MIN(entry_metric(e, p_metric)) AS min,
+            MAX(entry_metric(e, p_metric)) AS max,
+            percentile_cont(ARRAY[0.1, 0.25, 0.5, 0.75, 0.9])
+                WITHIN GROUP (ORDER BY entry_metric(e, p_metric)) AS q,
+            MAX(e.rank) AS max_rank,
+            MIN(e.total_points) FILTER WHERE (e.rank <= 1)  AS top1,
+            MIN(e.total_points) FILTER WHERE (e.rank <= 10) AS top10,
+            MIN(e.total_points) FILTER WHERE (e.rank <= 25) AS top25,
+            MIN(e.total_points) FILTER WHERE (e.rank <= 50) AS top50
+        FROM picked p JOIN scrape_entries e ON e.scrape_id = p.scrape_id
+        GROUP BY p.bucket, p.scrape_id, p.scraped_at
+    )
+    SELECT
+        a.bucket, a.scrape_id, s.scraped_at, a.players, a.mean,
+        a.min, a.q[1], a.q[2], a.q[3], a.q[4], a.q[5], a.max,
+        a.top1,
+        CASE WHEN a.max_rank >= 10 THEN a.top10 END,
+        CASE WHEN a.max_rank >= 25 THEN a.top25 END,
+        CASE WHEN a.max_rank >= 50 THEN a.top50 END
+    FROM agg a
+    ORDER BY a.bucket;
+END
+$$;
