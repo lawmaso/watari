@@ -333,3 +333,53 @@ BEGIN
     ORDER BY g.bin;
 END
 $$;
+
+-- Summary statistics of a metric
+CREATE FUNCTION metric_summary(p_curr BIGINT, p_prev BIGINT, p_metric TEXT)
+RETURNS TABLE (
+    side   TEXT,  -- now|then
+    n      INT,
+    mean   DOUBLE PRECISION,
+    stddev DOUBLE PRECISION,
+    min    DOUBLE PRECISION,
+    p10    DOUBLE PRECISION,
+    p25    DOUBLE PRECISION,
+    median DOUBLE PRECISION,
+    p75    DOUBLE PRECISION,
+    p90    DOUBLE PRECISION,
+    max    DOUBLE PRECISION
+)
+LANAUGE plpgsql STABLE
+SET search_path FROM CURRENT
+AS $$
+#variable_conflict use_column
+BEGIN
+    PERFORM assert_metric(p_metric);
+
+    RETURN QUERY
+    WITH v AS (
+        SELECT 'now' AS side, entry_metric(e1, p_metric)
+        FROM scrape_entries e1 WHERE e1.scrape_id = p_curr
+        UNION ALL
+        SELECT 'then' AS side, entry_metric(e2, p_metric)
+        FROM scrape_entries e2 WHERE e2.scrape_id = p_prev
+    ), agg AS (
+        SELECT
+            v.side,
+            COUNT(*)::INT AS n,
+            AVG(v.x) AS mean,
+            stddev_samp(v.x) AS stddev,
+            MIN(v.x) AS min,
+            MAX(v.x) AS max,
+            PERCENTILE_CONT(ARRAY[0.1, 0.25, 0.5, 0.75, 0.9])
+                WITHIN GROUP (ORDER BY v.x) AS q
+        FROM v
+        GROUP BY v.side
+    )
+    SELECT
+        a.side, a.n, a.mean,
+        a.min, a.q[1], a.q[2], a.q[3], a.q[4], a.q[5], a.max
+    FROM agg g
+    ORDER BY a.side;
+END
+$$;
