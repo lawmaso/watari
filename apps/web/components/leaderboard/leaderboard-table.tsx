@@ -86,7 +86,7 @@ export function LeaderboardTable({
     const columns = useMemo(
         () =>
             buildColumns({
-                userHref: (uid) => `/users/${uid}?leaderboard=${slug}`,
+                userHref: (uid) => `/${slug}/users/${uid}`,
                 deltaFormat,
                 hasBaseline,
             }),
