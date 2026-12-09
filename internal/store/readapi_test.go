@@ -129,11 +129,22 @@ type pairRow struct {
 	Fallback   bool       `db:"fallback"`
 }
 
-func scrapePair(t *testing.T, st *Store, kind, vs string) pairRow {
+// month returns the period date of a monthly leaderboard
+func month(year int, m time.Month) *time.Time {
+	d := time.Date(year, m, 1, 0, 0, 0, 0, time.UTC)
+	return &d
+}
+
+func scrapePair(t *testing.T, st *Store, kind string, period *time.Time, vs string, vsAt ...time.Time) pairRow {
 	t.Helper()
-	rows := queryRows[pairRow](t, st, `SELECT * FROM scrape_pair($1, $2)`, kind, vs)
+	var at *time.Time
+	if len(vsAt) > 0 {
+		at = &vsAt[0]
+	}
+	rows := queryRows[pairRow](t, st,
+		`SELECT * FROM resolve_scrape_pair($1, $2, $3, NULL, $4)`, kind, period, vs, at)
 	if len(rows) != 1 {
-		t.Fatalf("scrape_pair(%s, %s) returned %d rows, want 1", kind, vs, len(rows))
+		t.Fatalf("resolve_scrape_pair(%s, %v, %s) returned %d rows, want 1", kind, period, vs, len(rows))
 	}
 	return rows[0]
 }
@@ -156,10 +167,11 @@ func TestScrapePair_Baselines(t *testing.T) {
 		{"last_change", a},
 		{"previous", b},
 		{"24h", a},
+		{"1d", a},
 		{"period_start", a},
 	}
 	for _, tt := range tests {
-		got := scrapePair(t, st, "global", tt.vs)
+		got := scrapePair(t, st, "global", nil, tt.vs)
 		if got.CurrentID != c {
 			t.Errorf("%s: current = %d, want %d", tt.vs, got.CurrentID, c)
 		}
@@ -181,7 +193,7 @@ func TestScrapePair_MonthlyStaysInPeriod(t *testing.T) {
 	persist(t, st, models.MonthlyLeaderboard, et(2026, time.May, 1, 3), player(1, "alice", 1, 20, 2))
 	ids := scrapeIDs(t, st)
 
-	got := scrapePair(t, st, "monthly", "24h")
+	got := scrapePair(t, st, "monthly", month(2026, time.May), "24h")
 	if got.BaselineID == nil || *got.BaselineID != ids[1] || !got.Fallback {
 		t.Errorf("24h: baseline = %v fallback = %v, want %d (first of May) with fallback",
 			got.BaselineID, got.Fallback, ids[1])
@@ -190,7 +202,7 @@ func TestScrapePair_MonthlyStaysInPeriod(t *testing.T) {
 		t.Errorf("period = %v, want 2026-05-01", got.Period)
 	}
 
-	got = scrapePair(t, st, "monthly", "last_change")
+	got = scrapePair(t, st, "monthly", month(2026, time.May), "last_change")
 	if got.BaselineID == nil || *got.BaselineID != ids[1] {
 		t.Errorf("last_change: baseline = %v, want %d", got.BaselineID, ids[1])
 	}
@@ -202,22 +214,102 @@ func TestScrapePair_SingleScrapeHasNoBaseline(t *testing.T) {
 
 	persist(t, st, models.GlobalLeaderboard, t0, player(1, "alice", 1, 100, 10))
 
-	got := scrapePair(t, st, "global", "7d")
+	got := scrapePair(t, st, "global", nil, "7d")
 	if got.BaselineID != nil || got.Fallback {
 		t.Errorf("baseline = %v fallback = %v, want none", got.BaselineID, got.Fallback)
 	}
 
-	if rows := queryRows[pairRow](t, st, `SELECT * FROM scrape_pair('monthly')`); len(rows) != 0 {
+	if rows := queryRows[pairRow](t, st, `SELECT * FROM resolve_scrape_pair('monthly', '2026-04-01')`); len(rows) != 0 {
 		t.Errorf("no monthly scrapes: got %d rows, want 0", len(rows))
 	}
 }
 
-func TestScrapePair_RejectsUnknownBaseline(t *testing.T) {
+func TestScrapePair_PastMonthAndCustomBaseline(t *testing.T) {
 	t.Parallel()
 	st := newTestStore(t)
 
-	_, err := st.pool.Exec(context.Background(), `SELECT * FROM scrape_pair('global', 'yesterday')`)
-	wantSQLState(t, err, invalidParameter)
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.April, 2, 9), player(1, "alice", 1, 10, 1))
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.April, 10, 9), player(1, "alice", 1, 50, 5))
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.April, 30, 23), player(1, "alice", 1, 90, 9))
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.May, 1, 1), player(1, "alice", 1, 5, 1))
+	ids := scrapeIDs(t, st)
+
+	// April stays reachable after May has started
+	got := scrapePair(t, st, "monthly", month(2026, time.April), "previous")
+	if got.CurrentID != ids[2] || got.BaselineID == nil || *got.BaselineID != ids[1] {
+		t.Errorf("april previous = %+v, want current %d baseline %d", got, ids[2], ids[1])
+	}
+
+	// custom baseline inside the month
+	got = scrapePair(t, st, "monthly", month(2026, time.April), "at", et(2026, time.April, 5, 0))
+	if got.BaselineID == nil || *got.BaselineID != ids[0] || got.Fallback {
+		t.Errorf("at april 5 = %+v, want baseline %d without fallback", got, ids[0])
+	}
+
+	// custom baseline before the month falls back to its first scrape, never March or May
+	got = scrapePair(t, st, "monthly", month(2026, time.April), "at", et(2026, time.March, 1, 0))
+	if got.BaselineID == nil || *got.BaselineID != ids[0] || !got.Fallback {
+		t.Errorf("at march 1 = %+v, want baseline %d with fallback", got, ids[0])
+	}
+
+	// 1d: yesterday's close in ET
+	got = scrapePair(t, st, "monthly", month(2026, time.April), "1d")
+	if got.BaselineID == nil || *got.BaselineID != ids[1] {
+		t.Errorf("1d = %+v, want baseline %d", got, ids[1])
+	}
+
+	// as-of cutoff is exclusive
+	rows := queryRows[pairRow](t, st,
+		`SELECT * FROM resolve_scrape_pair('monthly', '2026-04-01', 'previous', $1)`, et(2026, time.April, 30, 23))
+	if len(rows) != 1 || rows[0].CurrentID != ids[1] {
+		t.Errorf("as of april 30 23:00 = %+v, want current %d", rows, ids[1])
+	}
+}
+
+func TestScrapePair_RejectsBadInput(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+	ctx := context.Background()
+
+	for name, sql := range map[string]string{
+		"unknown baseline":   `SELECT * FROM resolve_scrape_pair('global', NULL, 'yesterday')`,
+		"monthly no period":  `SELECT * FROM resolve_scrape_pair('monthly', NULL)`,
+		"monthly mid-month":  `SELECT * FROM resolve_scrape_pair('monthly', '2026-04-15')`,
+		"global with period": `SELECT * FROM resolve_scrape_pair('global', '2026-04-01')`,
+		"at without time":    `SELECT * FROM resolve_scrape_pair('global', NULL, 'at')`,
+		"time without at":    `SELECT * FROM resolve_scrape_pair('global', NULL, '7d', NULL, now())`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := st.pool.Exec(ctx, sql)
+			wantSQLState(t, err, invalidParameter)
+		})
+	}
+}
+
+func TestLeaderboardPeriods(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.April, 2, 9), player(1, "alice", 1, 10, 1))
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.May, 2, 9), player(1, "alice", 1, 10, 1))
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.May, 3, 9), player(1, "alice", 1, 10, 1))
+	persist(t, st, models.GlobalLeaderboard, t0, player(1, "alice", 1, 10, 1))
+
+	type row struct {
+		Kind    string     `db:"kind"`
+		Period  *time.Time `db:"period"`
+		Scrapes int        `db:"scrapes"`
+	}
+	rows := queryRows[row](t, st, `SELECT kind::text, period, scrapes FROM leaderboard_periods()`)
+	if len(rows) != 3 {
+		t.Fatalf("got %+v, want 3 scopes", rows)
+	}
+	if rows[0].Kind != "monthly" || !rows[0].Period.Equal(*month(2026, time.May)) || rows[0].Scrapes != 2 {
+		t.Errorf("first = %+v, want monthly May with 2 scrapes", rows[0])
+	}
+	if rows[2].Kind != "global" || rows[2].Period != nil {
+		t.Errorf("last = %+v, want global", rows[2])
+	}
 }
 
 func TestLeaderboardDiff_Statuses(t *testing.T) {
@@ -287,8 +379,8 @@ func TestLeaderboardSeries_LastScrapePerBucket(t *testing.T) {
 	ids := scrapeIDs(t, st)
 
 	rows := queryRows[seriesRow](t, st,
-		`SELECT * FROM leaderboard_series('monthly', 'total_points', $1, $2, 'day')`,
-		et(2026, time.April, 1, 0), et(2026, time.April, 30, 0))
+		`SELECT * FROM leaderboard_series('monthly', '2026-04-01', 'total_points', $1, $2, 'day')`,
+		et(2026, time.April, 1, 0), et(2026, time.May, 1, 0))
 
 	if len(rows) != 2 {
 		t.Fatalf("got %d buckets, want 2", len(rows))
@@ -308,6 +400,30 @@ func TestLeaderboardSeries_LastScrapePerBucket(t *testing.T) {
 	}
 }
 
+func TestLeaderboardSeries_StaysInPeriod(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.April, 30, 22), player(1, "alice", 1, 900, 90))
+	persist(t, st, models.MonthlyLeaderboard, et(2026, time.May, 1, 2), player(1, "alice", 1, 10, 1))
+
+	// a window spanning both months only sees May's scrapes
+	rows := queryRows[seriesRow](t, st,
+		`SELECT * FROM leaderboard_series('monthly', '2026-05-01', 'total_points', $1, $2, 'day')`,
+		et(2026, time.April, 30, 0), et(2026, time.May, 2, 0))
+	if len(rows) != 1 || rows[0].Median != 10 {
+		t.Errorf("got %+v, want one May bucket with median 10", rows)
+	}
+
+	// the window end is exclusive
+	rows = queryRows[seriesRow](t, st,
+		`SELECT * FROM leaderboard_series('monthly', '2026-05-01', 'total_points', $1, $2)`,
+		et(2026, time.May, 1, 0), et(2026, time.May, 1, 2))
+	if len(rows) != 0 {
+		t.Errorf("got %+v, want no buckets", rows)
+	}
+}
+
 func TestLeaderboardSeries_RejectsBadInput(t *testing.T) {
 	t.Parallel()
 	st := newTestStore(t)
@@ -318,15 +434,15 @@ func TestLeaderboardSeries_RejectsBadInput(t *testing.T) {
 		sql  string
 		args []any
 	}{
-		{"monthly across periods", `SELECT * FROM leaderboard_series('monthly', 'solved', $1, $2)`,
-			[]any{et(2026, time.April, 20, 0), et(2026, time.May, 2, 0)}},
-		{"unknown metric", `SELECT * FROM leaderboard_series('global', 'username', $1, $2)`,
+		{"monthly without period", `SELECT * FROM leaderboard_series('monthly', NULL, 'solved', $1, $2)`,
+			[]any{et(2026, time.April, 20, 0), et(2026, time.May, 1, 0)}},
+		{"unknown metric", `SELECT * FROM leaderboard_series('global', NULL, 'username', $1, $2)`,
 			[]any{t0, t0.Add(time.Hour)}},
-		{"reversed range", `SELECT * FROM leaderboard_series('global', 'solved', $1, $2)`,
+		{"reversed range", `SELECT * FROM leaderboard_series('global', NULL, 'solved', $1, $2)`,
 			[]any{t0, t0.Add(-time.Hour)}},
-		{"too many buckets", `SELECT * FROM leaderboard_series('global', 'solved', $1, $2, 'hour')`,
+		{"too many buckets", `SELECT * FROM leaderboard_series('global', NULL, 'solved', $1, $2, 'hour')`,
 			[]any{t0, t0.Add(60 * 24 * time.Hour)}},
-		{"unknown bucket", `SELECT * FROM leaderboard_series('global', 'solved', $1, $2, 'minute')`,
+		{"unknown bucket", `SELECT * FROM leaderboard_series('global', NULL, 'solved', $1, $2, 'minute')`,
 			[]any{t0, t0.Add(time.Hour)}},
 	}
 	for _, tt := range tests {
@@ -425,16 +541,39 @@ func TestUserHistoryAndProfile(t *testing.T) {
 	persist(t, st, models.GlobalLeaderboard, t0.Add(2*time.Hour), player(2, "bob", 1, 200, 20))
 
 	type row struct {
-		Rank      int `db:"rank"`
-		Points    int `db:"total_points"`
-		BoardSize int `db:"leaderboard_size"`
+		UID       int  `db:"uid"`
+		Present   bool `db:"present"`
+		Rank      *int `db:"rank"`
+		Points    *int `db:"total_points"`
+		BoardSize int  `db:"leaderboard_size"`
 	}
 	rows := queryRows[row](t, st,
-		`SELECT * FROM user_history(1, 'global', $1, $2)`, t0.Add(-time.Hour), t0.Add(3*time.Hour))
+		`SELECT * FROM users_history('{1,2}', 'global', NULL, $1, $2)`, t0.Add(-time.Hour), t0.Add(3*time.Hour))
 
 	// hourly buckets: both early scrapes share one; alice is absent from the last
-	if len(rows) != 1 || rows[0].Rank != 1 || rows[0].Points != 300 || rows[0].BoardSize != 2 {
-		t.Errorf("history = %+v, want one bucket at rank 1, 300 points, board of 2", rows)
+	if len(rows) != 4 {
+		t.Fatalf("history = %+v, want 2 buckets x 2 users", rows)
+	}
+	if a := rows[0]; a.UID != 1 || !a.Present || *a.Rank != 1 || *a.Points != 300 || a.BoardSize != 2 {
+		t.Errorf("alice first bucket = %+v, want rank 1, 300 points, board of 2", a)
+	}
+	if a := rows[2]; a.UID != 1 || a.Present || a.Rank != nil || a.BoardSize != 1 {
+		t.Errorf("alice last bucket = %+v, want absent with board of 1", a)
+	}
+	if b := rows[3]; b.UID != 2 || !b.Present || *b.Rank != 1 {
+		t.Errorf("bob last bucket = %+v, want rank 1", b)
+	}
+
+	for name, sql := range map[string]string{
+		"no uids":           `SELECT * FROM users_history('{}', 'global', NULL, $1, $2)`,
+		"monthly no period": `SELECT * FROM users_history('{1}', 'monthly', NULL, $1, $2)`,
+	} {
+		_, err := st.pool.Exec(context.Background(), sql, t0, t0.Add(time.Hour))
+		if err == nil {
+			t.Errorf("%s: want error", name)
+			continue
+		}
+		wantSQLState(t, err, invalidParameter)
 	}
 
 	type profile struct {

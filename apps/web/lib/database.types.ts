@@ -149,6 +149,13 @@ export type Database = {
             [_ in never]: never
         }
         Functions: {
+            assert_leaderboard_scope: {
+                Args: {
+                    p_kind: Database["public"]["Enums"]["leaderboard"]
+                    p_period: string
+                }
+                Returns: undefined
+            }
             assert_metric: { Args: { p_metric: string }; Returns: undefined }
             compute_scrape_hash: {
                 Args: { p_scrape_id: number }
@@ -186,12 +193,23 @@ export type Database = {
                     username: string
                 }[]
             }
+            leaderboard_periods: {
+                Args: never
+                Returns: {
+                    first_at: string
+                    kind: Database["public"]["Enums"]["leaderboard"]
+                    last_at: string
+                    period: string
+                    scrapes: number
+                }[]
+            }
             leaderboard_series: {
                 Args: {
                     p_bucket?: string
                     p_from: string
                     p_kind: Database["public"]["Enums"]["leaderboard"]
                     p_metric: string
+                    p_period: string
                     p_to: string
                 }
                 Returns: {
@@ -248,11 +266,13 @@ export type Database = {
                 Args: { p_bucket: string; p_from: string; p_to: string }
                 Returns: string
             }
-            scrape_pair: {
+            resolve_scrape_pair: {
                 Args: {
                     p_at?: string
                     p_kind: Database["public"]["Enums"]["leaderboard"]
+                    p_period: string
                     p_vs?: string
+                    p_vs_at?: string
                 }
                 Returns: {
                     curr_at: string
@@ -261,30 +281,6 @@ export type Database = {
                     period: string
                     prev_at: string
                     prev_id: number
-                }[]
-            }
-            user_history: {
-                Args: {
-                    p_bucket?: string
-                    p_from: string
-                    p_kind: Database["public"]["Enums"]["leaderboard"]
-                    p_to: string
-                    p_uid: number
-                }
-                Returns: {
-                    acceptance_rate: number
-                    attempted: number
-                    avg_points: number
-                    avg_time_s: number
-                    bucket: string
-                    last_active: string
-                    leaderboard_size: number
-                    period: string
-                    rank: number
-                    scrape_id: number
-                    scraped_at: string
-                    solved: number
-                    total_points: number
                 }[]
             }
             user_profile: {
@@ -297,6 +293,32 @@ export type Database = {
                     monthly_scrapes: number
                     uid: number
                     username: string
+                }[]
+            }
+            users_history: {
+                Args: {
+                    p_bucket?: string
+                    p_from: string
+                    p_kind: Database["public"]["Enums"]["leaderboard"]
+                    p_period: string
+                    p_to: string
+                    p_uids: number[]
+                }
+                Returns: {
+                    acceptance_rate: number
+                    attempted: number
+                    avg_points: number
+                    avg_time_s: number
+                    bucket: string
+                    last_active: string
+                    leaderboard_size: number
+                    present: boolean
+                    rank: number
+                    scrape_id: number
+                    scraped_at: string
+                    solved: number
+                    total_points: number
+                    uid: number
                 }[]
             }
         }
