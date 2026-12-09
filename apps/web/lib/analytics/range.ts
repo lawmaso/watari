@@ -54,6 +54,12 @@ export function formatPeriod(p: Period, style: "long" | "short" = "long") {
     )
 }
 
+export function leaderboardTitle(lb: LeaderboardContext) {
+    return lb.kind === "global"
+        ? "Global leaderboard"
+        : `${formatPeriod(lb.period)} leaderboard`
+}
+
 /** `[first of month 00:00 ET, first of next month 00:00 ET)`. */
 export function periodBounds(p: Period): DateRange {
     const [y, m] = p.split("-").map(Number)

@@ -40,7 +40,8 @@ export type SearchParams = Record<string, string | string[] | undefined>
 
 export const DEFAULT_METRIC: Metric = "total_points"
 export const DEFAULT_COMPARISON: Comparison = { vs: "last_change" }
-export const MAX_HISTORY_USERS = 10
+/** One line per categorical series slot. */
+export const MAX_HISTORY_USERS = 8
 
 const first = (v: string | string[] | undefined | null) =>
     (Array.isArray(v) ? v[0] : v) ?? null
