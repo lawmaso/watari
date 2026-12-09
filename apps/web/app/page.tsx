@@ -1,8 +1,12 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart"
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+import { ArrowUpRightIcon, FolderCodeIcon } from "lucide-react"
 import React from "react"
 import { AreaChart, CartesianGrid, XAxis, Area } from "recharts"
 
@@ -245,10 +249,33 @@ function ChartAreaInteractive() {
   )
 }
 
+function EmptyDemo() {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <FolderCodeIcon />
+        </EmptyMedia>
+        <EmptyTitle>No Projects Yet</EmptyTitle>
+        <EmptyDescription>
+          You haven&apos;t created any projects yet. Get started by creating
+          your first project.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent className="flex-row justify-center gap-2">
+        <Button>Create Project</Button>
+        <Button variant="outline">Import Project</Button>
+      </EmptyContent>
+      <Button variant="link" className="text-muted-foreground" size="sm" nativeButton={false} render={<a href="#">Learn More <ArrowUpRightIcon /></a>} />
+    </Empty>
+  )
+}
+
 export default function Page() {
   return (
     <div className="m-4">
-      <ChartAreaInteractive />
+      {/* <ChartAreaInteractive /> */}
+      <EmptyDemo />
     </div>
   )
 }
