@@ -383,3 +383,86 @@ BEGIN
     ORDER BY a.side;
 END
 $$;
+
+-- User profile data
+CREATE FUNCTION user_profile(p_uid INT)
+RETURNS TABLE (
+    uid             INT,
+    username        INT,
+    member_since    DATE,
+    first_seen      TIMESTAMPTZ,
+    last_seen       TIMESTAMPTZ,
+    monthly_scrapes INT,
+    global_scrapes  INT,
+)
+LANGUAGE sql STABLE
+AS $$
+    SELECT
+        u.uid, u.username, u.member_since,
+        MIN(s.scraped_at), MAX(s.scraped_at),
+        (COUNT(*) FILTER (WHERE s.kind = 'monthly'))::INT
+        (COUNT(*) FILTER (WHERE s.kind = 'global'))::INT
+    FROM users u
+    LEFT JOIN scrape_entries e ON e.uid = u.uid
+    LEFT JOIN scrapes s ON s.scrape_id = e.scrape_id
+    WHERE u.uid = p_uid
+    GROUP BY u.uid
+$$;
+
+-- User entries over time
+CREATE FUNCTION user_history(
+    p_uid    INT,
+    p_kind   leaderboard,
+    p_from   TIMESTAMPTZ,
+    p_to     TIMESTAMPTZ,
+    p_bucket TEXT DEFAULT NULL
+)
+RETURN TABLE (
+    bucket           TIMESTAMPTZ,
+    scrape_id        BIGINT,
+    scraped_at       TIMESTAMPTZ,
+    period           DATE,
+    leaderboard_size INT,
+    rank             INT,
+    total_points     INT,
+    solved           INT,
+    attempted        INT,
+    acceptance_rate  DOUBLE PRECISION,
+    avg_time_s       DOUBLE PRECISION,
+    avg_points       DOUBLE PRECISION,
+    last_active      TIMESTAMPTZ
+)
+LANGUAGE plpgsql STABLE
+SET search_path FROM CURRENT
+AS $$
+#variable_conflict use_column
+DECLARE
+    unit TEXT;
+BEGIN
+    unit := resolve_bucket(p_from, p_to, p_bucket);
+
+    RETURN QUERY
+    WITH picked AS (
+        SELECT DISTINCT ON (1)
+            DATE_TRUNC(unit, s.scraped_at, 'America/New_York') AS bucket,
+            s.scrape_id, s.scraped_at, s.period,
+            e.rank, e.total_points, e.solved, e.attempted,
+            e.acceptance_rate, e.avg_time_s, e.avg_points, e.last_active
+        FROM scrape_entries e
+        JOIN scrapes s ON s.scrape_id = e.scrape_id
+        WHERE (
+            e.uid = p_uid AND
+            s.kind = p_kind AND
+            s.scraped_at BETWEEN p_from AND p_to
+        )
+        ORDER BY 1, s.scraped_at, DESC
+    )
+    SELECT
+        p.bucket, p.scrape_id, p.scraped_at, p.period
+        (SELECT COUNT(*) FROM scrape_entries e WHERE e.scrape_id = p.scrape_id)::int,
+        p.rank, p.total_points, p.solved, p.attempted,
+        p.acceptance_rate, p.avg_time_s, p.avg_points, p.last_active
+    FROM picked p
+    ORDER BY p.bucket;
+END
+$$;
