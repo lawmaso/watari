@@ -21,7 +21,9 @@ const signed = (f: (v: number) => string) => (v: number) =>
     `${v > 0 ? "+" : v < 0 ? "−" : "±"}${f(Math.abs(v))}`
 
 export function formatDuration(seconds: number): string {
-    const s = Math.round(Math.abs(seconds))
+    const abs = Math.abs(seconds)
+    if (abs < 10) return `${dec.format(Math.round(abs * 10) / 10)}s`
+    const s = Math.round(abs)
     const h = Math.floor(s / 3600)
     const m = Math.floor((s % 3600) / 60)
     const r = s % 60

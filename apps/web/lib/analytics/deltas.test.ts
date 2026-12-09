@@ -95,3 +95,12 @@ describe("toLeaderboardRows", () => {
         expect(r.deltas.solved).toEqual({ kind: "no_baseline" })
     })
 })
+
+describe("formatDuration", () => {
+    it("keeps sub-second precision for small values", async () => {
+        const { formatDuration } = await import("./metrics")
+        expect(formatDuration(0.34)).toBe("0.3s")
+        expect(formatDuration(75)).toBe("1m 15s")
+        expect(formatDuration(3725)).toBe("1h 2m")
+    })
+})
