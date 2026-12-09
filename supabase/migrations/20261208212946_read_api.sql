@@ -58,13 +58,13 @@ BEGIN
         '24h', '7d',
         'period_start'
     ) THEN
-        RAISE EXCEPTION 'unknown vs %s', p_vs USING ERRCODE = '22023';
+        RAISE EXCEPTION 'unknown vs %', p_vs USING ERRCODE = '22023';
     END IF;
 
     SELECT * INTO curr
     FROM scrapes s
     WHERE s.kind = p_kind AND (p_at IS NULL OR s.scraped_at <= p_at)
-    ORDER BY s.scrape_at DESC
+    ORDER BY s.scraped_at DESC
     LIMIT 1;
 
     IF NOT FOUND THEN
@@ -85,17 +85,17 @@ BEGIN
             WHEN '7d'          THEN s.scraped_at <= curr.scraped_at - INTERVAL '7 days'
             ELSE true
         END
+    )
     ORDER BY
         CASE WHEN p_vs = 'period_start' THEN s.scraped_at END ASC,
         s.scraped_at DESC
-    )
     LIMIT 1;
 
     IF NOT FOUND AND p_vs IN ('24h', '7d') THEN
         SELECT * INTO prev
         FROM scrapes s
         WHERE (
-            s.kind == curr.kind AND
+            s.kind = curr.kind AND
             s.period IS NOT DISTINCT FROM curr.period AND
             s.scraped_at < curr.scraped_at
         )
@@ -105,8 +105,8 @@ BEGIN
     END IF;
 
     RETURN QUERY SELECT
-        curr.scrape_id, curr.scraped_at, curr.period
-        prev.scrape_id, prec.scraped_at, is_fallback;
+        curr.scrape_id, curr.scraped_at, curr.period,
+        prev.scrape_id, prev.scraped_at, is_fallback;
 END
 $$;
 
@@ -134,7 +134,7 @@ RETURNS TABLE (
     last_active          TIMESTAMPTZ,
     prev_last_active     TIMESTAMPTZ
 )
-LANGAUGE sql STABLE
+LANGUAGE sql STABLE
 SET search_path FROM CURRENT
 AS $$
     WITH curr AS (SELECT * FROM scrape_entries WHERE scrape_id = p_curr),
@@ -147,14 +147,14 @@ AS $$
             ELSE 'same'
         END,
         curr.rank,            prev.rank,
-        curr.total_points,    prev.total_points
-        curr.solved,          prev.solved
-        curr.attempted,       prev.attempted
-        curr.acceptance_rate, prev.acceptance_rate
-        curr.avg_time_s,      prev.avg_time_s
-        curr.avg_points,      prev.avg_points
+        curr.total_points,    prev.total_points,
+        curr.solved,          prev.solved,
+        curr.attempted,       prev.attempted,
+        curr.acceptance_rate, prev.acceptance_rate,
+        curr.avg_time_s,      prev.avg_time_s,
+        curr.avg_points,      prev.avg_points,
         curr.last_active,     prev.last_active
-    FROM curr FULL JOIN prev ON prev.uid = c.uid
+    FROM curr FULL JOIN prev ON prev.uid = curr.uid
     JOIN users u on u.uid = COALESCE(curr.uid, prev.uid)
     ORDER BY curr.rank ASC, prev.rank ASC, u.uid
 $$;
@@ -177,7 +177,7 @@ BEGIN
         RAISE EXCEPTION 'range longer than 1000 days' USING ERRCODE = '22023';
     END IF;
 
-    bucket := COALESCE(p_bucket CASE
+    bucket := COALESCE(p_bucket, CASE
         WHEN span <= INTERVAL '4 days'   THEN 'hour'
         WHEN span <= INTERVAL '180 days' THEN 'day'
         ELSE 'week'
@@ -188,7 +188,7 @@ BEGIN
     END IF;
 
     IF EXTRACT(EPOCH FROM span) / EXTRACT(EPOCH FROM ('1' || bucket)::INTERVAL) > 1000 THEN
-        RAISE EXCEPTION 'range has more than 1000 buckets', bucket USING ERRCODE = '22023';
+        RAISE EXCEPTION 'range has more than 1000 buckets' USING ERRCODE = '22023';
     END IF;
 
     RETURN bucket;
@@ -219,9 +219,9 @@ RETURNS TABLE (
     top1_points  INT,
     top10_points INT,
     top25_points INT,
-    top50_points INT,
+    top50_points INT
 )
-LANGUGE plpgsql STABLE
+LANGUAGE plpgsql STABLE
 SET search_path FROM CURRENT
 AS $$
 #variable_conflict use_column
@@ -229,25 +229,26 @@ DECLARE
     unit TEXT;
 BEGIN
     PERFORM assert_metric(p_metric);
+    unit := resolve_bucket(p_from, p_to, p_bucket);
 
     IF p_kind = 'monthly' AND
-       date_trunc('month', p_from, 'America/New_York') <> date_trunc('month', p_to, 'America/New_York')
+       DATE_TRUNC('month', p_from, 'America/New_York') <> DATE_TRUNC('month', p_to, 'America/New_York')
     THEN
-        RAISE EXCEPTION 'monthly range must be in the same period' USING ERRCODE = '22023'
+        RAISE EXCEPTION 'monthly range must be in the same period' USING ERRCODE = '22023';
     END IF;
 
     RETURN QUERY
     WITH picked AS (
         SELECT DISTINCT ON (1)
-            date_trunc(unit, s.scraped_at, 'America/New_York') AS bucket,
+            DATE_TRUNC(unit, s.scraped_at, 'America/New_York') AS bucket,
             s.scrape_id,
-            s.scrape_at
+            s.scraped_at
         FROM scrapes s
         WHERE s.kind = p_kind AND s.scraped_at BETWEEN p_from AND p_to
         ORDER BY 1, s.scraped_at DESC
     ), agg AS (
         SELECT
-            p.bucket, p.scraped_id, p.scraped_at,
+            p.bucket, p.scrape_id, p.scraped_at,
             COUNT(*)::int AS players,
             AVG(entry_metric(e, p_metric)) AS mean,
             MIN(entry_metric(e, p_metric)) AS min,
@@ -255,15 +256,15 @@ BEGIN
             percentile_cont(ARRAY[0.1, 0.25, 0.5, 0.75, 0.9])
                 WITHIN GROUP (ORDER BY entry_metric(e, p_metric)) AS q,
             MAX(e.rank) AS max_rank,
-            MIN(e.total_points) FILTER WHERE (e.rank <= 1)  AS top1,
-            MIN(e.total_points) FILTER WHERE (e.rank <= 10) AS top10,
-            MIN(e.total_points) FILTER WHERE (e.rank <= 25) AS top25,
-            MIN(e.total_points) FILTER WHERE (e.rank <= 50) AS top50
+            MIN(e.total_points) FILTER (WHERE e.rank <= 1)  AS top1,
+            MIN(e.total_points) FILTER (WHERE e.rank <= 10) AS top10,
+            MIN(e.total_points) FILTER (WHERE e.rank <= 25) AS top25,
+            MIN(e.total_points) FILTER (WHERE e.rank <= 50) AS top50
         FROM picked p JOIN scrape_entries e ON e.scrape_id = p.scrape_id
         GROUP BY p.bucket, p.scrape_id, p.scraped_at
     )
     SELECT
-        a.bucket, a.scrape_id, s.scraped_at, a.players, a.mean,
+        a.bucket, a.scrape_id, a.scraped_at, a.players, a.mean,
         a.min, a.q[1], a.q[2], a.q[3], a.q[4], a.q[5], a.max,
         a.top1,
         CASE WHEN a.max_rank >= 10 THEN a.top10 END,
@@ -281,7 +282,7 @@ CREATE FUNCTION metric_histogram(
     p_metric TEXT,
     p_bins   INT DEFAULT 20
 )
-RETURN TABLE (
+RETURNS TABLE (
     bin    INT,
     lo     DOUBLE PRECISION,
     hi     DOUBLE PRECISION,
@@ -307,7 +308,7 @@ BEGIN
         FROM scrape_entries e2 WHERE e2.scrape_id = p_prev
     ), r AS (
         SELECT
-            MIN(v.x) AS lo
+            MIN(v.x) AS lo,
             CASE
                 WHEN MAX(v.x) > MIN(v.x) THEN MAX(v.x)
                 ELSE MIN(v.x) + 1
@@ -349,7 +350,7 @@ RETURNS TABLE (
     p90    DOUBLE PRECISION,
     max    DOUBLE PRECISION
 )
-LANAUGE plpgsql STABLE
+LANGUAGE plpgsql STABLE
 SET search_path FROM CURRENT
 AS $$
 #variable_conflict use_column
@@ -358,7 +359,7 @@ BEGIN
 
     RETURN QUERY
     WITH v AS (
-        SELECT 'now' AS side, entry_metric(e1, p_metric)
+        SELECT 'now' AS side, entry_metric(e1, p_metric) AS x
         FROM scrape_entries e1 WHERE e1.scrape_id = p_curr
         UNION ALL
         SELECT 'then' AS side, entry_metric(e2, p_metric)
@@ -377,9 +378,9 @@ BEGIN
         GROUP BY v.side
     )
     SELECT
-        a.side, a.n, a.mean,
+        a.side, a.n, a.mean, a.stddev,
         a.min, a.q[1], a.q[2], a.q[3], a.q[4], a.q[5], a.max
-    FROM agg g
+    FROM agg a
     ORDER BY a.side;
 END
 $$;
@@ -388,19 +389,20 @@ $$;
 CREATE FUNCTION user_profile(p_uid INT)
 RETURNS TABLE (
     uid             INT,
-    username        INT,
+    username        TEXT,
     member_since    DATE,
     first_seen      TIMESTAMPTZ,
     last_seen       TIMESTAMPTZ,
     monthly_scrapes INT,
-    global_scrapes  INT,
+    global_scrapes  INT
 )
 LANGUAGE sql STABLE
+SET search_path FROM CURRENT
 AS $$
     SELECT
         u.uid, u.username, u.member_since,
         MIN(s.scraped_at), MAX(s.scraped_at),
-        (COUNT(*) FILTER (WHERE s.kind = 'monthly'))::INT
+        (COUNT(*) FILTER (WHERE s.kind = 'monthly'))::INT,
         (COUNT(*) FILTER (WHERE s.kind = 'global'))::INT
     FROM users u
     LEFT JOIN scrape_entries e ON e.uid = u.uid
@@ -417,7 +419,7 @@ CREATE FUNCTION user_history(
     p_to     TIMESTAMPTZ,
     p_bucket TEXT DEFAULT NULL
 )
-RETURN TABLE (
+RETURNS TABLE (
     bucket           TIMESTAMPTZ,
     scrape_id        BIGINT,
     scraped_at       TIMESTAMPTZ,
@@ -455,10 +457,10 @@ BEGIN
             s.kind = p_kind AND
             s.scraped_at BETWEEN p_from AND p_to
         )
-        ORDER BY 1, s.scraped_at, DESC
+        ORDER BY 1, s.scraped_at DESC
     )
     SELECT
-        p.bucket, p.scrape_id, p.scraped_at, p.period
+        p.bucket, p.scrape_id, p.scraped_at, p.period,
         (SELECT COUNT(*) FROM scrape_entries e WHERE e.scrape_id = p.scrape_id)::int,
         p.rank, p.total_points, p.solved, p.attempted,
         p.acceptance_rate, p.avg_time_s, p.avg_points, p.last_active
