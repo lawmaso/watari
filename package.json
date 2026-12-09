@@ -1,0 +1,12 @@
+{
+  "name": "watari",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "web:dev": "pnpm --filter @watari/web dev",
+    "web:build": "pnpm --filter @watari/web build",
+    "web:lint": "pnpm --filter @watari/web lint",
+    "web:typecheck": "pnpm --filter @watari/web typecheck",
+    "web:gen:types": "pnpm --filter @watari/web gen:types"
+  }
+}
