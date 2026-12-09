@@ -7,6 +7,8 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"testing"
 
@@ -21,14 +23,21 @@ const (
 	dbName        = "watari"
 	dbUsername    = "watari"
 	dbPassword    = "watari"
-	migrationGlob = "supabase/migrations/*_init_schema.sql"
+	migrationGlob = "supabase/migrations/*.sql"
+
+	// Grant files that name supabase roles should not
+	// exist in per-test schemas, skip them
+	grantsSuffix = "_grants.sql"
+
+	// Supabase installs extensions here; tests share one copy of each
+	extensionsSchema = "extensions"
 )
 
 type testDB struct {
 	once      sync.Once
 	dsn       string
 	pool      *pgxpool.Pool
-	ddl       string
+	ddl       []migration
 	container *postgres.PostgresContainer
 	err       error
 }
@@ -39,17 +48,24 @@ func (db *testDB) start() {
 	db.err = db.init()
 }
 
+type migration struct {
+	name string
+	sql  string
+}
+
 func (db *testDB) init() error {
-	path, err := migrationPath()
+	paths, err := migrationPaths()
 	if err != nil {
-		return nil
+		return fmt.Errorf("find migrations: %w", err)
 	}
 
-	ddl, err := os.ReadFile(path)
-	if err != nil {
-		return fmt.Errorf("read migration: %w", err)
+	for _, path := range paths {
+		ddl, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read migration: %w", err)
+		}
+		db.ddl = append(db.ddl, migration{filepath.Base(path), string(ddl)})
 	}
-	db.ddl = string(ddl)
 
 	// silence testcontainers' docker/container logs; errors are still returned
 	tclog.SetDefault(tclog.NewNoopLogger())
@@ -76,6 +92,14 @@ func (db *testDB) init() error {
 	db.pool, err = pgxpool.New(ctx, db.dsn)
 	if err != nil {
 		return fmt.Errorf("connect db: %w", err)
+	}
+
+	// created once up front so parallel tests never race on CREATE EXTENSION
+	if _, err := db.pool.Exec(ctx,
+		"CREATE SCHEMA "+extensionsSchema+"; "+
+			"CREATE EXTENSION pg_trgm WITH SCHEMA "+extensionsSchema,
+	); err != nil {
+		return fmt.Errorf("create extensions: %w", err)
 	}
 
 	return nil
@@ -127,7 +151,7 @@ func Pool(t *testing.T) *pgxpool.Pool {
 	if err != nil {
 		t.Fatalf("testdb: parse dsn: %v", err)
 	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema + ", " + extensionsSchema
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -135,18 +159,20 @@ func Pool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 
-	if _, err := pool.Exec(ctx, db.ddl); err != nil {
-		t.Fatalf("testdb: apply migration: %v", err)
+	for _, m := range db.ddl {
+		if _, err := pool.Exec(ctx, m.sql); err != nil {
+			t.Fatalf("testdb: apply migration %s: %v", m.name, err)
+		}
 	}
 	return pool
 }
 
-// Walks up the file tree until go.mod is found.
-// Returns the absolute path to the project root
-func migrationPath() (string, error) {
+// Walks up the file tree until go.mod is found, then returns the schema
+// migrations under it in apply order (grant files excluded)
+func migrationPaths() ([]string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	for {
@@ -156,18 +182,27 @@ func migrationPath() (string, error) {
 
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", fmt.Errorf("%s is root, but no go.mod found", dir)
+			return nil, fmt.Errorf("%s is root, but no go.mod found", dir)
 		}
 		dir = parent
 	}
 
 	matches, err := filepath.Glob(filepath.Join(dir, migrationGlob))
 	if err != nil {
-		return "", err
-	}
-	if n := len(matches); n != 1 {
-		return "", fmt.Errorf("want exactly 1 %s, found %d", migrationGlob, n)
+		return nil, err
 	}
 
-	return matches[0], nil
+	var paths []string
+	for _, m := range matches {
+		if !strings.HasSuffix(m, grantsSuffix) {
+			paths = append(paths, m)
+		}
+	}
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("no migrations match %s", migrationGlob)
+	}
+
+	// timestamp prefixes make lexical order the apply order
+	sort.Strings(paths)
+	return paths, nil
 }
