@@ -8,6 +8,7 @@
     "web:lint": "pnpm --filter @watari/web lint",
     "web:format": "pnpm --filter @watari/web format",
     "web:typecheck": "pnpm --filter @watari/web typecheck",
-    "web:gen:types": "pnpm --filter @watari/web gen:types"
+    "web:gen:types": "pnpm --filter @watari/web gen:types",
+    "web:test": "pnpm --filter @watari/web test"
   }
 }
