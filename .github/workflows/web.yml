@@ -1,0 +1,85 @@
+name: web CI
+
+on:
+  push:
+    branches: [main]
+    paths: &web-paths
+      - "apps/web/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "supabase/migrations/**.sql"
+      - "supabase/config.toml"
+      - ".github/workflows/web.yml"
+  pull_request:
+    branches: [main]
+    paths: *web-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: lint, typecheck, & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4  # version from root package.json packageManager
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: lint
+        run: pnpm --filter @watari/web lint
+
+      - name: typecheck
+        run: pnpm --filter @watari/web typecheck
+
+      - name: build
+        run: pnpm --filter @watari/web build
+
+  types:
+    name: generated db types are current
+    runs-on: ubuntu-latest  # has docker; supabase db start runs postgres with the migrations applied
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.111.0  # NOTE: sync with local supabase CLI
+
+      - name: start db
+        run: supabase db start
+
+      - name: gen types
+        run: pnpm --filter @watari/web gen:types
+
+      - name: diff
+        run: |
+          if ! git diff --exit-code -- apps/web/lib/database.types.ts; then
+            echo "::error::apps/web/lib/database.types.ts is stale, run pnpm web:gen:types"
+            exit 1
+          fi
