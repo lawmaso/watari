@@ -103,6 +103,7 @@ type Scrape struct {
 	DurationMs      int32              `json:"duration_ms"`
 	ScrapeAttempts  int32              `json:"scrape_attempts"`
 	PersistAttempts int32              `json:"persist_attempts"`
+	ScrapeHash      []byte             `json:"scrape_hash"`
 }
 
 type ScrapeEntry struct {
