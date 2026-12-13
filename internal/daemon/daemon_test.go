@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -12,6 +13,11 @@ import (
 	"watari/internal/models"
 	"watari/internal/scraper"
 	"watari/internal/store"
+)
+
+var (
+	testErr = errors.New("testErr")
+	testLog = slog.New(slog.DiscardHandler)
 )
 
 type scrapeFunc func(

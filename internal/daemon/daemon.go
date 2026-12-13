@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"watari/internal/backoff"
 	"watari/internal/models"
 	"watari/internal/scraper"
 	"watari/internal/store"
@@ -94,7 +95,7 @@ func (d *Daemon) cycle(ctx context.Context, job Job) {
 	)
 
 	// Scrape leaderboard users (with retry)
-	err := retry(ctx, d.cfg.Backoff, log, "scrape", func(ctx context.Context) error {
+	err := backoff.Retry(ctx, d.cfg.Backoff, log, "scrape", func(ctx context.Context) error {
 		attempts.Scrape++
 		ctx, cancel := context.WithTimeout(ctx, job.Timeout)
 		defer cancel()
@@ -111,7 +112,7 @@ func (d *Daemon) cycle(ctx context.Context, job Job) {
 	}
 
 	// Persist scrape using the store (with retry)
-	err = retry(ctx, d.cfg.Backoff, log, "persist", func(ctx context.Context) error {
+	err = backoff.Retry(ctx, d.cfg.Backoff, log, "persist", func(ctx context.Context) error {
 		attempts.Persist++
 		return d.store.PersistScrape(ctx, job.Leaderboard, users, stats, attempts)
 	})
