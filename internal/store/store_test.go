@@ -49,12 +49,13 @@ func TestPersistScrape_ScrapeMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var scrapeAttempts, persistAttempts, durationMS int
+	var scrapeAttempts, persistAttempts, durationMs int
+	var connectMs *int32
 	var period time.Time
 
 	err := st.pool.QueryRow(ctx,
-		`SELECT scrape_attempts, persist_attempts, duration_ms, period FROM scrapes`,
-	).Scan(&scrapeAttempts, &persistAttempts, &durationMS, &period)
+		`SELECT scrape_attempts, persist_attempts, duration_ms, connect_ms, period FROM scrapes`,
+	).Scan(&scrapeAttempts, &persistAttempts, &durationMs, &connectMs, &period)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,8 +68,12 @@ func TestPersistScrape_ScrapeMetadata(t *testing.T) {
 		)
 	}
 
-	if durationMS != 800 {
-		t.Errorf("duration_ms = %d, want 800", durationMS)
+	if durationMs != 800 {
+		t.Errorf("duration_ms = %d, want 800", durationMs)
+	}
+
+	if connectMs == nil || *connectMs != 150 {
+		t.Errorf("connect_ms = %d, want 150", *connectMs)
 	}
 
 	if period.Day() != 1 || period.Month() != time.April {

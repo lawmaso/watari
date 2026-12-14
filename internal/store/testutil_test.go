@@ -61,7 +61,12 @@ func fullUser(uid int, username string, rank int) *models.User {
 }
 
 func statsAt(at time.Time) *scraper.Stats {
-	return &scraper.Stats{At: at, Duration: 800 * time.Millisecond}
+	return &scraper.Stats{
+		At:       at,
+		Duration: 800 * time.Millisecond,
+		Connect:  150 * time.Millisecond,
+		WarmErr:  nil,
+	}
 }
 
 // seedUsers inserts users directly, bypassing upsertUsers
