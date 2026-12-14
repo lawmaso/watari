@@ -104,6 +104,7 @@ type Scrape struct {
 	ScrapeAttempts  int32              `json:"scrape_attempts"`
 	PersistAttempts int32              `json:"persist_attempts"`
 	ScrapeHash      []byte             `json:"scrape_hash"`
+	ConnectMs       *int32             `json:"connect_ms"`
 }
 
 type ScrapeEntry struct {

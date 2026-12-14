@@ -18,7 +18,6 @@ var (
 )
 
 const upsertUsers = `-- name: UpsertUsers :batchexec
-
 INSERT INTO users (uid, username, member_since)
 VALUES ($1, $2, $3)
 ON CONFLICT (uid) DO UPDATE SET
@@ -38,9 +37,6 @@ type UpsertUsersParams struct {
 	MemberSince pgtype.Date `json:"member_since"`
 }
 
-// -----------------------------
-// -- Watari Daemon queries ----
-// -----------------------------
 func (q *Queries) UpsertUsers(ctx context.Context, arg []UpsertUsersParams) *UpsertUsersBatchResults {
 	batch := &pgx.Batch{}
 	for _, a := range arg {

@@ -11,57 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getLatestScrapes = `-- name: GetLatestScrapes :many
-
-SELECT scrape_id, kind, scraped_at, duration_ms, period
-FROM scrapes
-WHERE kind = $1
-ORDER BY scraped_at DESC
-LIMIT $2
-`
-
-type GetLatestScrapesParams struct {
-	Kind  Leaderboard `json:"kind"`
-	Limit int32       `json:"limit"`
-}
-
-type GetLatestScrapesRow struct {
-	ScrapeID   int64              `json:"scrape_id"`
-	Kind       Leaderboard        `json:"kind"`
-	ScrapedAt  pgtype.Timestamptz `json:"scraped_at"`
-	DurationMs int32              `json:"duration_ms"`
-	Period     pgtype.Date        `json:"period"`
-}
-
-// --------------------------
-// -- Watari API queries ----
-// --------------------------
-func (q *Queries) GetLatestScrapes(ctx context.Context, arg GetLatestScrapesParams) ([]GetLatestScrapesRow, error) {
-	rows, err := q.db.Query(ctx, getLatestScrapes, arg.Kind, arg.Limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []GetLatestScrapesRow
-	for rows.Next() {
-		var i GetLatestScrapesRow
-		if err := rows.Scan(
-			&i.ScrapeID,
-			&i.Kind,
-			&i.ScrapedAt,
-			&i.DurationMs,
-			&i.Period,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getScrapeEntries = `-- name: GetScrapeEntries :many
 SELECT e.uid, u.username, e.rank, e.total_points,
        e.solved, e.attempted, e.acceptance_rate,
@@ -119,12 +68,12 @@ func (q *Queries) GetScrapeEntries(ctx context.Context, scrapeID int64) ([]GetSc
 const insertScrape = `-- name: InsertScrape :one
 INSERT INTO scrapes (
     kind, period,
-    scraped_at, duration_ms,
+    scraped_at, duration_ms, connect_ms,
     scrape_attempts, persist_attempts
 ) VALUES (
     $1, $2,
-    $3, $4,
-    $5, $6
+    $3, $4, $5,
+    $6, $7
 )
 RETURNING scrape_id
 `
@@ -134,6 +83,7 @@ type InsertScrapeParams struct {
 	Period          pgtype.Date        `json:"period"`
 	ScrapedAt       pgtype.Timestamptz `json:"scraped_at"`
 	DurationMs      int32              `json:"duration_ms"`
+	ConnectMs       *int32             `json:"connect_ms"`
 	ScrapeAttempts  int32              `json:"scrape_attempts"`
 	PersistAttempts int32              `json:"persist_attempts"`
 }
@@ -144,6 +94,7 @@ func (q *Queries) InsertScrape(ctx context.Context, arg InsertScrapeParams) (int
 		arg.Period,
 		arg.ScrapedAt,
 		arg.DurationMs,
+		arg.ConnectMs,
 		arg.ScrapeAttempts,
 		arg.PersistAttempts,
 	)
@@ -196,41 +147,4 @@ func (q *Queries) InsertScrapeFailure(ctx context.Context, arg InsertScrapeFailu
 		arg.Error,
 	)
 	return err
-}
-
-const reliabilitySince = `-- name: ReliabilitySince :one
-WITH s AS (
-    SELECT
-        COUNT(*) AS successes,
-        COUNT(*) FILTER (WHERE scrape_attempts > 1 OR persist_attempts > 1) AS recovered
-    FROM scrapes WHERE scraped_at >= $1
-), f AS (
-    SELECT COUNT(*) AS failures
-    FROM scrape_failures WHERE failed_at >= $1
-)
-SELECT s.successes, s.recovered, f.failures,
-       ROUND(100.0 * s.successes / NULLIF(s.successes + f.failures, 0), 2)::float8 AS success_pct,
-       ROUND(100.0 * s.recovered / NULLIF(s.recovered + f.failures, 0), 2)::float8 AS recovery_pct
-FROM s, f
-`
-
-type ReliabilitySinceRow struct {
-	Successes   int64   `json:"successes"`
-	Recovered   int64   `json:"recovered"`
-	Failures    int64   `json:"failures"`
-	SuccessPct  float64 `json:"success_pct"`
-	RecoveryPct float64 `json:"recovery_pct"`
-}
-
-func (q *Queries) ReliabilitySince(ctx context.Context, since pgtype.Timestamptz) (ReliabilitySinceRow, error) {
-	row := q.db.QueryRow(ctx, reliabilitySince, since)
-	var i ReliabilitySinceRow
-	err := row.Scan(
-		&i.Successes,
-		&i.Recovered,
-		&i.Failures,
-		&i.SuccessPct,
-		&i.RecoveryPct,
-	)
-	return i, err
 }
