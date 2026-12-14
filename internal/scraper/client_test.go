@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -212,5 +214,98 @@ func TestGetLeaderboardUsers_DispatchesByLeaderboard(t *testing.T) {
 		context.Background(), models.GlobalLeaderboard,
 	); err == nil {
 		t.Fatalf("global: expected err because only monthly url is served")
+	}
+}
+
+func TestScrapeUsers_WarmsBeforeScraping(t *testing.T) {
+	var calls []string
+	c := NewClient()
+	c.http.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		calls = append(calls, req.Method+" "+req.URL.String())
+		return &http.Response{
+			StatusCode: http.StatusInternalServerError,
+			Status:     "500 Internal Server Error",
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader("")),
+			Request:    req,
+		}, nil
+	})
+
+	_, stats, _ := c.ScrapeUsers(t.Context(), models.MonthlyLeaderboard)
+
+	want := []string{"HEAD " + models.SiteOrigin, "GET " + monthlyLeaderboardURL}
+	if fmt.Sprint(calls) != fmt.Sprint(want) {
+		t.Fatalf("requests = %v, want %v", calls, want)
+	}
+
+	// Any response warms the connection, even a non-200
+	if stats.WarmErr != nil {
+		t.Errorf("WarmErr = %v, want nil", stats.WarmErr)
+	}
+}
+
+func TestScrapeUsers_WarmFailureIsNotFatal(t *testing.T) {
+	page := leaderboardHTML(rawLeaderboardRow{
+		profileHref: "profile.php?u=10305",
+		cols:        []string{"1.", "", monthDate(), "1/4", "25%", "60", "563.0", "563"},
+	})
+
+	c := NewClient()
+	c.http.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if req.Method == http.MethodHead {
+			return nil, errors.New("connection refused")
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Status:     "200 OK",
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader(page)),
+			Request:    req,
+		}, nil
+	})
+
+	users, stats, err := c.ScrapeUsers(t.Context(), models.MonthlyLeaderboard)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if len(users) != 1 {
+		t.Errorf("got %d users, want 1", len(users))
+	}
+	if stats.WarmErr == nil {
+		t.Error("WarmErr = nil, want the warm-up error")
+	}
+	if stats.Connect != 0 {
+		t.Errorf("Connect = %v, want 0 when warm-up fails", stats.Connect)
+	}
+}
+
+func TestWarm_MeasuresNewConnectionOnly(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+
+	// Route the site origin to the local tls server
+	tr := srv.Client().Transport.(*http.Transport).Clone()
+	tr.TLSClientConfig.InsecureSkipVerify = true
+	tr.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
+	}
+
+	c := NewClient()
+	c.http.Transport = tr
+
+	first, err := c.warm(t.Context())
+	if err != nil {
+		t.Fatalf("first warm: %v", err)
+	}
+	if first <= 0 {
+		t.Errorf("first warm connect = %v, want > 0 for a new connection", first)
+	}
+
+	second, err := c.warm(t.Context())
+	if err != nil {
+		t.Fatalf("second warm: %v", err)
+	}
+	if second != 0 {
+		t.Errorf("second warm connect = %v, want 0 for a reused connection", second)
 	}
 }
