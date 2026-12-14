@@ -1,4 +1,4 @@
-// Command pipeline run per configured leaderboard once, then exists.
+// Command pipeline run per configured leaderboard once, then exits.
 //
 // Designed to be interfaced with through a scheduler. Examples:
 //   - Google Cloud Scheduler → Cloud Run Job
