@@ -67,10 +67,10 @@ func run(log *slog.Logger) error {
 	log.Info("created daemon tasks", "tasks", tasks)
 
 	pool, err := store.Connect(ctx, os.Getenv("DATABASE_URL"))
-	defer pool.Close()
 	if err != nil {
 		return err
 	}
+	defer pool.Close()
 	log.Info("connected + pinged db")
 
 	ex := pipeline.New(scraper.NewClient(), store.New(pool), cfg, log)
