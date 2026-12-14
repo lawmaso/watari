@@ -27,7 +27,7 @@ func Tasks(
 	runs []pipeline.Run,
 	intervals map[models.Leaderboard]time.Duration,
 ) ([]Task, error) {
-	tasks := make([]Task, len(runs))
+	tasks := make([]Task, 0, len(runs))
 	var errs []error
 
 	for _, run := range runs {
@@ -38,7 +38,7 @@ func Tasks(
 		case !mapped:
 			errs = append(errs, fmt.Errorf("%s: no duration mapped", kind))
 		case interval < minInterval:
-			errs = append(errs, fmt.Errorf("%s: duration %v must be less than min %v", kind, interval, minInterval))
+			errs = append(errs, fmt.Errorf("%s: duration %v must at least min %v", kind, interval, minInterval))
 		case run.Timeout >= interval:
 			errs = append(errs, fmt.Errorf("%s: timeout %v must be less than interval %v", kind, run.Timeout, interval))
 		default:

@@ -30,10 +30,14 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
+	mInterval := flag.Duration("monthly-interval", 2*time.Hour, "how often to scrape the monthly leaderboard")
+	gInterval := flag.Duration("global-interval", 6*time.Hour, "how often to scrape the global leaderboard")
+	flag.Parse()
+
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
-		syscall.SIGINT,
+		syscall.SIGTERM,
 	)
 	defer stop()
 
@@ -53,31 +57,26 @@ func run(log *slog.Logger) error {
 	}
 	log.Info("config loaded", "cfg", cfg, "env_overrides", report.Overrides)
 
-	tasks, err := tasks(cfg.Runs)
+	tasks, err := daemon.Tasks(cfg.Runs, map[models.Leaderboard]time.Duration{
+		models.MonthlyLeaderboard: *mInterval,
+		models.GlobalLeaderboard:  *gInterval,
+	})
 	if err != nil {
 		return err
 	}
 	log.Info("created daemon tasks", "tasks", tasks)
 
 	pool, err := store.Connect(ctx, os.Getenv("DATABASE_URL"))
+	defer pool.Close()
 	if err != nil {
 		return err
 	}
 	log.Info("connected + pinged db")
 
 	ex := pipeline.New(scraper.NewClient(), store.New(pool), cfg, log)
-	return daemon.Run(ctx, ex, tasks)
-}
+	if err := daemon.Run(ctx, ex, tasks); err != nil && !errors.Is(err, context.Canceled) {
+		return err
+	}
 
-func tasks(runs []pipeline.Run) ([]daemon.Task, error) {
-	mInterval := flag.Duration("monthly-interval", 2*time.Hour, "how often to scrape the monthly leaderboard")
-	gInterval := flag.Duration("global-interval", 6*time.Hour, "how often to scrape the global leaderboard")
-	flag.Parse()
-
-	tasks, err := daemon.Tasks(runs, map[models.Leaderboard]time.Duration{
-		models.MonthlyLeaderboard: *mInterval,
-		models.GlobalLeaderboard:  *gInterval,
-	})
-
-	return tasks, err
+	return nil
 }
