@@ -60,6 +60,7 @@ func (st *Store) PersistScrape(
 		Period:          scrapePeriod(lb, stats.At),
 		ScrapedAt:       pgtype.Timestamptz{Time: stats.At, Valid: true},
 		DurationMs:      int32(stats.Duration.Milliseconds()),
+		ConnectMs:       connectMs(stats),
 		ScrapeAttempts:  int32(attempts.Scrape),
 		PersistAttempts: int32(attempts.Persist),
 	})
@@ -174,4 +175,13 @@ func memberSince(t time.Time) pgtype.Date {
 		Time:  models.DayStart(t),
 		Valid: true,
 	}
+}
+
+func connectMs(stats *scraper.Stats) *int32 {
+	if stats.WarmErr != nil {
+		return nil
+	}
+
+	ms := int32(stats.Connect.Milliseconds())
+	return &ms
 }
