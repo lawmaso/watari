@@ -1,9 +1,9 @@
 name: golang CI
 
 on:
-  push:
+  pull_request:
     branches: [main]
-    paths: &go-paths
+    paths: &go-paths  # go deps in project
       - "**.go"
       - "go.mod"
       - "go.sum"
@@ -11,9 +11,6 @@ on:
       - "db/**.sql"
       - "supabase/migrations/**.sql"
       - ".github/workflows/go.yml"
-  pull_request:
-    branches: [main]
-    paths: *go-paths
   workflow_dispatch:
 
 permissions:
