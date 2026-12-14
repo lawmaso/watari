@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	globalLeaderboardURL  = "https://starbattle.puzzlebaron.com/halloffame.php"
-	monthlyLeaderboardURL = "https://starbattle.puzzlebaron.com/contest1.php"
-	playerProfileURL      = "https://starbattle.puzzlebaron.com/profile.php?u=%d"
+	globalLeaderboardURL  = models.SiteOrigin + "halloffame.php"
+	monthlyLeaderboardURL = models.SiteOrigin + "contest1.php"
+	playerProfileURL      = models.SiteOrigin + "profile.php?u=%d"
 )
 
 // Raw leaderboard row text data
