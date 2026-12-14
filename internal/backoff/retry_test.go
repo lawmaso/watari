@@ -1,4 +1,4 @@
-package daemon
+package backoff
 
 import (
 	"context"
@@ -7,8 +7,6 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
-
-	"watari/internal/backoff"
 )
 
 var (
@@ -17,7 +15,7 @@ var (
 )
 
 // Pre-jitter delays
-var retryBackoff = backoff.Policy{
+var retryBackoff = Policy{
 	Initial:     time.Second,
 	Max:         4 * time.Second,
 	Factor:      2,
@@ -40,7 +38,7 @@ func TestRetry_SucceedsFirstTry(t *testing.T) {
 		start := time.Now()
 		calls := 0
 
-		err := retry(t.Context(), retryBackoff, testLog, "op", failTimes(0, &calls))
+		err := Retry(t.Context(), retryBackoff, testLog, "op", failTimes(0, &calls))
 		if err != nil {
 			t.Fatalf("err = %v, want nil", err)
 		}
@@ -61,7 +59,7 @@ func TestRetry_SucceedsUntilSuccess(t *testing.T) {
 		calls := 0
 		failures := 2
 
-		err := retry(t.Context(), retryBackoff, testLog, "op", failTimes(failures, &calls))
+		err := Retry(t.Context(), retryBackoff, testLog, "op", failTimes(failures, &calls))
 		if err != nil {
 			t.Fatalf("err = %v, want nil", err)
 		}
@@ -76,7 +74,7 @@ func TestRetry_GivesUpAfterMaxAttempts(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		calls := 0
 
-		err := retry(t.Context(), retryBackoff, testLog, "op", failTimes(8, &calls))
+		err := Retry(t.Context(), retryBackoff, testLog, "op", failTimes(8, &calls))
 
 		if !errors.Is(err, testErr) {
 			t.Fatalf("err = %v, want it to be %v", err, testErr)
@@ -107,7 +105,7 @@ func TestRetry_BackoffGrowsWithinBounds(t *testing.T) {
 				return testErr
 			}
 
-			_ = retry(t.Context(), retryBackoff, testLog, "op", fn)
+			_ = Retry(t.Context(), retryBackoff, testLog, "op", fn)
 
 			if len(at) != len(wantedDelays)+1 {
 				t.Fatalf("got %d calls, want %d", len(at), len(wantedDelays)+1)
@@ -135,7 +133,7 @@ func TestRetry_CancelDuringBackoffReturnsImmediately(t *testing.T) {
 		calls := 0
 
 		done := make(chan error, 1)
-		go func() { done <- retry(ctx, retryBackoff, testLog, "op", failTimes(100, &calls)) }()
+		go func() { done <- Retry(ctx, retryBackoff, testLog, "op", failTimes(100, &calls)) }()
 
 		// NOTE: this wait ensures that the retry call in
 		// the goroutine is on its backoff timer
@@ -164,7 +162,7 @@ func TestRetry_DoesNotRetryOnceContextIsDone(t *testing.T) {
 		cancel()
 
 		calls := 0
-		err := retry(ctx, retryBackoff, testLog, "op", failTimes(100, &calls))
+		err := Retry(ctx, retryBackoff, testLog, "op", failTimes(100, &calls))
 
 		if !errors.Is(err, context.Canceled) {
 			t.Fatalf("err = %v, want context.Canceled", err)

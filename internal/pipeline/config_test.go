@@ -1,4 +1,4 @@
-package daemon
+package pipeline
 
 import (
 	"math"
@@ -17,8 +17,8 @@ func TestDefaultConfig_IsValid(t *testing.T) {
 
 func TestDefaultConfig_ReturnsIndependentCopies(t *testing.T) {
 	a := DefaultConfig()
-	a.Jobs[0].Interval = time.Nanosecond
-	if b := DefaultConfig(); b.Jobs[0].Interval == time.Nanosecond {
+	a.Runs[0].Timeout = time.Nanosecond
+	if b := DefaultConfig(); b.Runs[0].Timeout == time.Nanosecond {
 		t.Fatal("mutating one DefaultConfig() leaked into the next")
 	}
 }
@@ -30,36 +30,26 @@ func TestValidate(t *testing.T) {
 		want   []string // substrings expected in the error; nil = valid
 	}{
 		{"defaults", func(*Config) {}, nil},
-		{"no jobs", func(c *Config) { c.Jobs = nil }, []string{"no jobs configured"}},
+		{"no runs", func(c *Config) { c.Runs = nil }, []string{"no runs configured"}},
 		{
-			"duplicate job",
-			func(c *Config) { c.Jobs = append(c.Jobs, c.Jobs[0]) },
-			[]string{"monthly job: configured more than once"},
+			"duplicate run",
+			func(c *Config) { c.Runs = append(c.Runs, c.Runs[0]) },
+			[]string{"monthly run: configured more than once"},
 		},
 		{
 			"unknown leaderboard",
-			func(c *Config) { c.Jobs[0].Leaderboard = models.Leaderboard(99) },
+			func(c *Config) { c.Runs[0].Leaderboard = models.Leaderboard(99) },
 			[]string{"unknown leaderboard"},
 		},
 		{
-			"interval below floor",
-			func(c *Config) { c.Jobs[0].Interval = time.Minute },
-			[]string{"monthly job: interval 1m0s is below min"},
-		},
-		{
-			"interval exactly at floor",
-			func(c *Config) { c.Jobs[0].Interval = MinInterval },
-			nil,
-		},
-		{
 			"zero timeout",
-			func(c *Config) { c.Jobs[1].Timeout = 0 },
-			[]string{"global job: timeout must be a positive real"},
+			func(c *Config) { c.Runs[1].Timeout = 0 },
+			[]string{"global run: timeout must be a positive real"},
 		},
 		{
-			"timeout not less than interval",
-			func(c *Config) { c.Jobs[0].Timeout = c.Jobs[0].Interval },
-			[]string{"monthly job: timeout 1h0m0s must be less than interval 1h0m0s"},
+			"negative timeout",
+			func(c *Config) { c.Runs[0].Timeout = -time.Second },
+			[]string{"monthly run: timeout must be a positive real"},
 		},
 		{
 			"zero initial backoff",
@@ -89,11 +79,11 @@ func TestValidate(t *testing.T) {
 		{
 			"reports every problem at once",
 			func(c *Config) {
-				c.Jobs[0].Interval = time.Second
+				c.Runs[0].Timeout = 0
 				c.Backoff.Factor = 0
 				c.Backoff.MaxAttempts = -1
 			},
-			[]string{"monthly job: interval", "backoff: factor", "backoff: max attempts"},
+			[]string{"monthly run: timeout", "backoff: factor", "backoff: max attempts"},
 		},
 	}
 

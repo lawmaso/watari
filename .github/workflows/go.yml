@@ -83,7 +83,7 @@ jobs:
           go-version-file: go.mod
 
       - name: go test
-        # -race for daemon sync tests
+        # -race for concurrent runs + synctest/parallel tests
         # -count=1 to ignore cached results
         # -shuffle=on to uncover hidden deps
         run: go test -race -count=1 -shuffle=on ./...

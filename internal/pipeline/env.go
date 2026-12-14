@@ -1,4 +1,4 @@
-package daemon
+package pipeline
 
 import (
 	"errors"
@@ -12,12 +12,12 @@ import (
 	"watari/internal/models"
 )
 
-// Namespace prefix for all configurable daemon settings
+// Namespace prefix for all configurable pipeline settings
 const EnvPrefix = "WATARI_"
 
-// Backoff env variables
+// Global env variables
 const (
-	envJobs               = EnvPrefix + "JOBS"
+	envRuns               = EnvPrefix + "RUNS"
 	envBackoffInitial     = EnvPrefix + "BACKOFF_INITIAL"
 	envBackoffMax         = EnvPrefix + "BACKOFF_MAX"
 	envBackoffFactor      = EnvPrefix + "BACKOFF_FACTOR"
@@ -25,12 +25,11 @@ const (
 	envBackoffJitter      = EnvPrefix + "BACKOFF_JITTER"
 )
 
-// Per-job keys are derived from the leaderboard's DB kind, so a new
+// Per-run keys are derived from the leaderboard's DB kind, so a new
 // leaderboard in DefaultConfig gets its own variables automatically.
-func envJobInterval(lb models.Leaderboard) string { return envJobKey(lb, "INTERVAL") }
-func envJobTimeout(lb models.Leaderboard) string  { return envJobKey(lb, "TIMEOUT") }
+func envRunTimeout(lb models.Leaderboard) string { return envRunKey(lb, "TIMEOUT") }
 
-func envJobKey(lb models.Leaderboard, field string) string {
+func envRunKey(lb models.Leaderboard, field string) string {
 	return EnvPrefix + strings.ToUpper(lb.DBKind()) + "_" + field
 }
 
@@ -40,25 +39,23 @@ type EnvReport struct {
 	Unknown   []string // WATARI_* keys that match no setting
 }
 
-// Overlays WATARI_* settings from the evinronment onto base, then
+// Overlays WATARI_* settings from the environment onto base, then
 // validates the merged result.
 //
 // Unset or blank variables keep the base value. Any malformed
 // or failed validation is an error; values never silently fall back
-// for environmental determinisim
+// for environmental determinism
 func ConfigFromEnv(base Config, environ []string) (Config, EnvReport, error) {
 	p := envParser{vars: parseEnviron(environ)}
 
 	// deep copy of passed base config
 	cfg := Config{
-		Jobs:    slices.Clone(base.Jobs), // convert jobs to deep copy
+		Runs:    slices.Clone(base.Runs), // convert runs to deep copy
 		Backoff: base.Backoff,            // already a deep copy
 	}
 
-	for i := range cfg.Jobs {
-		lb := cfg.Jobs[i].Leaderboard
-		p.duration(envJobInterval(lb), &cfg.Jobs[i].Interval)
-		p.duration(envJobTimeout(lb), &cfg.Jobs[i].Timeout)
+	for i := range cfg.Runs {
+		p.duration(envRunTimeout(cfg.Runs[i].Leaderboard), &cfg.Runs[i].Timeout)
 	}
 
 	p.duration(envBackoffInitial, &cfg.Backoff.Initial)
@@ -66,7 +63,7 @@ func ConfigFromEnv(base Config, environ []string) (Config, EnvReport, error) {
 	p.float(envBackoffFactor, &cfg.Backoff.Factor)
 	p.int(envBackoffMaxAttempts, &cfg.Backoff.MaxAttempts)
 	p.jitter(envBackoffJitter, &cfg.Backoff.Jitter)
-	p.jobs(envJobs, &cfg.Jobs)
+	p.runs(envRuns, &cfg.Runs)
 
 	report := EnvReport{Overrides: p.overrides}
 	for key := range p.vars {
@@ -90,7 +87,7 @@ func ConfigFromEnv(base Config, environ []string) (Config, EnvReport, error) {
 }
 
 // Turns environment KEY=value pairs into a map; first
-// occurrence of a key takes precendence (matches os.LookupEnv)
+// occurrence of a key takes precedence (matches os.LookupEnv)
 func parseEnviron(environ []string) map[string]string {
 	vars := make(map[string]string, len(environ))
 	for _, kv := range environ {
@@ -189,14 +186,14 @@ func (p *envParser) jitter(key string, ptr *backoff.Jitter) {
 }
 
 // Narrows ptr to the comma-separated leaderboard kinds in key
-func (p *envParser) jobs(key string, ptr *[]Job) {
+func (p *envParser) runs(key string, ptr *[]Run) {
 	v, ok := p.get(key)
 	if !ok {
 		return
 	}
 
 	var (
-		selected []Job
+		selected []Run
 		errs     []error
 		seen     = map[models.Leaderboard]bool{}
 	)
@@ -217,9 +214,9 @@ func (p *envParser) jobs(key string, ptr *[]Job) {
 		}
 		seen[lb] = true
 
-		i := slices.IndexFunc(*ptr, func(j Job) bool { return j.Leaderboard == lb })
+		i := slices.IndexFunc(*ptr, func(j Run) bool { return j.Leaderboard == lb })
 		if i < 0 {
-			errs = append(errs, fmt.Errorf("no job defined for %q", name))
+			errs = append(errs, fmt.Errorf("no run defined for %q", name))
 			continue
 		}
 		selected = append(selected, (*ptr)[i])

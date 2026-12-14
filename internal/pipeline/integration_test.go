@@ -1,19 +1,19 @@
-package daemon
+package pipeline
 
-// Integration tests: the real daemon, the real store and a real Postgres (via
+// Integration tests: the real runner, the real store and a real Postgres (via
 // testdb), with only the scraper faked
 //
 // These do NOT use synctest. pgxpool's internals (sync.WaitGroup, network I/O)
 // cannot live inside a synctest bubble; opening a connection inside one is a
-// fatal error. Timing and scheduling are covered by the synctest unit tests in
-// daemon_test.go; these tests only check what lands in the database
+// fatal error. Retry and timing behaviour is covered by the synctest unit tests in
+// runner_test.go; these tests only check what lands in the database
 //
-// Without a fake clock, the tests never sleep or poll. They run on real time
-// with millisecond backoffs and an interval long enough that only the first
-// cycle runs, and they wait on events emitted by spyStore
+// Run is synchronous, so the tests call it and then inspect the database; they
+// run on real time with millisecond backoffs
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -30,8 +30,7 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// Real time, so keep backoffs tiny and the interval long enough that a second
-// cycle never starts during a test
+// Real time, so keep backoffs tiny
 var integrationConfig = Config{
 	Backoff: backoff.Policy{
 		Initial:     time.Millisecond,
@@ -44,73 +43,18 @@ var integrationConfig = Config{
 func integrationJobs(lbs ...models.Leaderboard) Config {
 	cfg := integrationConfig
 	for _, lb := range lbs {
-		cfg.Jobs = append(cfg.Jobs, Job{Leaderboard: lb, Interval: time.Hour, Timeout: 5 * time.Second})
+		cfg.Runs = append(cfg.Runs, Run{Leaderboard: lb, Timeout: 5 * time.Second})
 	}
 	return cfg
 }
 
-// eventTimeout is a safety net for a hung daemon, not a synchronization tool;
+// eventTimeout is a safety net for a hung runner, not a synchronization tool;
 // passing tests never come close to it
 const eventTimeout = 30 * time.Second
 
-// storeEvent records that a Store call returned
-type storeEvent struct {
-	op  string // "persist" or "failure"
-	err error
-}
-
-// spyStore wraps the real store and emits an event after every call returns,
-// so a test can wait for exactly the writes it expects instead of sleeping
-type spyStore struct {
-	inner  *store.Store
-	events chan storeEvent
-}
-
-func newSpyStore(pool *pgxpool.Pool) *spyStore {
-	return &spyStore{inner: store.New(pool), events: make(chan storeEvent, 64)}
-}
-
-func (s *spyStore) PersistScrape(
-	ctx context.Context,
-	lb models.Leaderboard,
-	users []*models.User,
-	stats *scraper.Stats,
-	attempts store.Attempts,
-) error {
-	err := s.inner.PersistScrape(ctx, lb, users, stats, attempts)
-	s.events <- storeEvent{"persist", err}
-	return err
-}
-
-func (s *spyStore) PersistScrapeFailure(
-	ctx context.Context,
-	lb models.Leaderboard,
-	stage string,
-	attempts store.Attempts,
-	cause error,
-) error {
-	err := s.inner.PersistScrapeFailure(ctx, lb, stage, attempts, cause)
-	s.events <- storeEvent{"failure", err}
-	return err
-}
-
-// waitFor blocks until n events of the given op have been seen and returns
-// them; events for other ops are skipped
-func (s *spyStore) waitFor(t *testing.T, op string, n int) []storeEvent {
+func runIntegration(t *testing.T, pool *pgxpool.Pool, sc Scraper, lbs ...models.Leaderboard) error {
 	t.Helper()
-	var got []storeEvent
-	deadline := time.After(eventTimeout)
-	for len(got) < n {
-		select {
-		case ev := <-s.events:
-			if ev.op == op {
-				got = append(got, ev)
-			}
-		case <-deadline:
-			t.Fatalf("saw %d %q events after %v, want %d", len(got), op, eventTimeout, n)
-		}
-	}
-	return got
+	return New(sc, store.New(pool), integrationJobs(lbs...), testLog).Run(t.Context())
 }
 
 // scrapeUsers returns a scraper that always succeeds with users built for lb
@@ -221,10 +165,9 @@ func failFirstEntriesCopy(t *testing.T, pool *pgxpool.Pool) {
 	}
 }
 
-func TestIntegration_CyclePersistsEveryLeaderboard(t *testing.T) {
+func TestIntegration_RunPersistsEveryLeaderboard(t *testing.T) {
 	t.Parallel()
 	pool := testdb.Pool(t)
-	st := newSpyStore(pool)
 
 	sc := scrapeUsers(func(lb models.Leaderboard) []*models.User {
 		if lb == models.MonthlyLeaderboard {
@@ -233,13 +176,9 @@ func TestIntegration_CyclePersistsEveryLeaderboard(t *testing.T) {
 		return []*models.User{user(2, "bob", 1), user(3, "carol", 2), user(4, "dave", 3)}
 	})
 
-	stop := startDaemon(sc, st, integrationJobs(models.MonthlyLeaderboard, models.GlobalLeaderboard))
-	for _, ev := range st.waitFor(t, "persist", 2) {
-		if ev.err != nil {
-			t.Errorf("PersistScrape = %v, want nil", ev.err)
-		}
+	if err := runIntegration(t, pool, sc, models.MonthlyLeaderboard, models.GlobalLeaderboard); err != nil {
+		t.Fatalf("Run = %v, want nil", err)
 	}
-	mustStop(t, stop)
 
 	scrapes := loadScrapes(t, pool)
 	if len(scrapes) != 2 {
@@ -275,21 +214,14 @@ func TestIntegration_TransientPersistFailureRetriesCleanly(t *testing.T) {
 	t.Parallel()
 	pool := testdb.Pool(t)
 	failFirstEntriesCopy(t, pool)
-	st := newSpyStore(pool)
 
 	sc := scrapeUsers(func(models.Leaderboard) []*models.User {
 		return []*models.User{user(1, "alice", 1), user(2, "bob", 2)}
 	})
 
-	stop := startDaemon(sc, st, integrationJobs(models.MonthlyLeaderboard))
-	evs := st.waitFor(t, "persist", 2)
-	mustStop(t, stop)
-
-	if evs[0].err == nil || !strings.Contains(evs[0].err.Error(), "injected transient failure") {
-		t.Errorf("first PersistScrape = %v, want the injected failure", evs[0].err)
-	}
-	if evs[1].err != nil {
-		t.Errorf("second PersistScrape = %v, want nil", evs[1].err)
+	// persist attempt 1 hits the injected failure, attempt 2 succeeds
+	if err := runIntegration(t, pool, sc, models.MonthlyLeaderboard); err != nil {
+		t.Fatalf("Run = %v, want nil", err)
 	}
 
 	// attempt 1 inserted a scrape row before failing; if the rollback did not
@@ -309,18 +241,15 @@ func TestIntegration_TransientPersistFailureRetriesCleanly(t *testing.T) {
 func TestIntegration_PersistGivesUpRecordsFailure(t *testing.T) {
 	t.Parallel()
 	pool := testdb.Pool(t)
-	st := newSpyStore(pool)
 
 	// rank 0 violates scrape_entries CHECK (rank > 0) on every attempt
 	sc := scrapeUsers(func(models.Leaderboard) []*models.User {
 		return []*models.User{user(1, "alice", 1), user(2, "bob", 0)}
 	})
 
-	stop := startDaemon(sc, st, integrationJobs(models.GlobalLeaderboard))
-	if ev := st.waitFor(t, "failure", 1)[0]; ev.err != nil {
-		t.Fatalf("PersistScrapeFailure = %v, want nil", ev.err)
+	if err := runIntegration(t, pool, sc, models.GlobalLeaderboard); err == nil {
+		t.Fatal("Run = nil, want the persist error")
 	}
-	mustStop(t, stop)
 
 	f := loadFailures(t, pool)
 	if len(f) != 1 {
@@ -346,15 +275,14 @@ func TestIntegration_PersistGivesUpRecordsFailure(t *testing.T) {
 func TestIntegration_ScrapeGivesUpRecordsFailure(t *testing.T) {
 	t.Parallel()
 	pool := testdb.Pool(t)
-	st := newSpyStore(pool)
 
 	sc := newFakeScraper(func(context.Context, models.Leaderboard, int) ([]*models.User, *scraper.Stats, error) {
 		return nil, nil, testErr
 	})
 
-	stop := startDaemon(sc, st, integrationJobs(models.MonthlyLeaderboard))
-	st.waitFor(t, "failure", 1)
-	mustStop(t, stop)
+	if err := runIntegration(t, pool, sc, models.MonthlyLeaderboard); !errors.Is(err, testErr) {
+		t.Fatalf("Run = %v, want %v", err, testErr)
+	}
 
 	f := loadFailures(t, pool)
 	if len(f) != 1 {
@@ -372,7 +300,6 @@ func TestIntegration_ScrapeGivesUpRecordsFailure(t *testing.T) {
 func TestIntegration_ShutdownMidScrapeStillRecordsFailure(t *testing.T) {
 	t.Parallel()
 	pool := testdb.Pool(t)
-	st := newSpyStore(pool)
 
 	// signal once the scrape is in flight, so the stop below really lands mid-scrape
 	started := make(chan struct{})
@@ -381,19 +308,23 @@ func TestIntegration_ShutdownMidScrapeStillRecordsFailure(t *testing.T) {
 		return scrapeHang(ctx, lb, n)
 	})
 
-	stop := startDaemon(sc, st, integrationJobs(models.MonthlyLeaderboard))
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- New(sc, store.New(pool), integrationJobs(models.MonthlyLeaderboard), testLog).Run(ctx)
+	}()
+
 	select {
 	case <-started:
 	case <-time.After(eventTimeout):
 		t.Fatal("scrape never started")
 	}
 
-	// Run only returns after cycle -> persistFailure finishes, so by the time
-	// stop returns the failure write has completed even though ctx was cancelled
-	mustStop(t, stop)
-
-	if ev := st.waitFor(t, "failure", 1)[0]; ev.err != nil {
-		t.Fatalf("PersistScrapeFailure after shutdown = %v, want nil (it should use a detached ctx)", ev.err)
+	// Run only returns after RunJob -> persistFailure finishes, so by the time
+	// it returns the failure write has completed even though ctx was cancelled
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run = %v, want context.Canceled", err)
 	}
 
 	f := loadFailures(t, pool)

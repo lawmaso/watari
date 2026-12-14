@@ -1,4 +1,4 @@
-package daemon
+package pipeline
 
 import (
 	"slices"
@@ -11,7 +11,7 @@ import (
 
 func assertConfigEqual(t *testing.T, got, want Config) {
 	t.Helper()
-	if !slices.Equal(got.Jobs, want.Jobs) || got.Backoff != want.Backoff {
+	if !slices.Equal(got.Runs, want.Runs) || got.Backoff != want.Backoff {
 		t.Errorf("config mismatch:\n got  %+v\n want %+v", got, want)
 	}
 }
@@ -29,7 +29,7 @@ func TestConfigFromEnv_EmptyEnvKeepsDefaults(t *testing.T) {
 
 func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 	cfg, report, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_MONTHLY_INTERVAL=90m",
+		"WATARI_MONTHLY_TIMEOUT=90s",
 		"WATARI_GLOBAL_TIMEOUT=45s",
 		"WATARI_BACKOFF_INITIAL=2s",
 		"WATARI_BACKOFF_MAX=30s",
@@ -46,8 +46,8 @@ func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 	}
 
 	want := DefaultConfig()
-	want.Jobs[0].Interval = 90 * time.Minute
-	want.Jobs[1].Timeout = 45 * time.Second
+	want.Runs[0].Timeout = 90 * time.Second
+	want.Runs[1].Timeout = 45 * time.Second
 	want.Backoff = backoff.Policy{
 		Initial:     2 * time.Second,
 		Max:         30 * time.Second,
@@ -59,7 +59,7 @@ func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 
 	wantApplied := []string{
 		"WATARI_BACKOFF_FACTOR", "WATARI_BACKOFF_INITIAL", "WATARI_BACKOFF_JITTER", "WATARI_BACKOFF_MAX",
-		"WATARI_BACKOFF_MAX_ATTEMPTS", "WATARI_GLOBAL_TIMEOUT", "WATARI_MONTHLY_INTERVAL",
+		"WATARI_BACKOFF_MAX_ATTEMPTS", "WATARI_GLOBAL_TIMEOUT", "WATARI_MONTHLY_TIMEOUT",
 	}
 	if !slices.Equal(report.Overrides, wantApplied) {
 		t.Errorf("Applied = %v, want %v", report.Overrides, wantApplied)
@@ -68,7 +68,7 @@ func TestConfigFromEnv_OverridesOnlySetFields(t *testing.T) {
 
 func TestConfigFromEnv_BlankAndWhitespaceCountAsUnset(t *testing.T) {
 	cfg, report, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_MONTHLY_INTERVAL=",
+		"WATARI_MONTHLY_TIMEOUT=",
 		"WATARI_BACKOFF_FACTOR=   ",
 		"WATARI_GLOBAL_TIMEOUT= 45s ", // surrounding whitespace is trimmed
 	})
@@ -76,7 +76,7 @@ func TestConfigFromEnv_BlankAndWhitespaceCountAsUnset(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	want := DefaultConfig()
-	want.Jobs[1].Timeout = 45 * time.Second
+	want.Runs[1].Timeout = 45 * time.Second
 	assertConfigEqual(t, cfg, want)
 	if !slices.Equal(report.Overrides, []string{"WATARI_GLOBAL_TIMEOUT"}) {
 		t.Errorf("Applied = %v", report.Overrides)
@@ -85,20 +85,20 @@ func TestConfigFromEnv_BlankAndWhitespaceCountAsUnset(t *testing.T) {
 
 func TestConfigFromEnv_FirstDuplicateWins(t *testing.T) {
 	cfg, _, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_MONTHLY_INTERVAL=3h",
-		"WATARI_MONTHLY_INTERVAL=4h",
+		"WATARI_MONTHLY_TIMEOUT=3m",
+		"WATARI_MONTHLY_TIMEOUT=4m",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got := cfg.Jobs[0].Interval; got != 3*time.Hour {
-		t.Errorf("interval = %v, want 3h (matching os.LookupEnv)", got)
+	if got := cfg.Runs[0].Timeout; got != 3*time.Minute {
+		t.Errorf("timeout = %v, want 3m (matching os.LookupEnv)", got)
 	}
 }
 
 func TestConfigFromEnv_DoesNotMutateBase(t *testing.T) {
 	base := DefaultConfig()
-	if _, _, err := ConfigFromEnv(base, []string{"WATARI_MONTHLY_INTERVAL=5h"}); err != nil {
+	if _, _, err := ConfigFromEnv(base, []string{"WATARI_MONTHLY_TIMEOUT=5m"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	assertConfigEqual(t, base, DefaultConfig())
@@ -112,8 +112,8 @@ func TestConfigFromEnv_Errors(t *testing.T) {
 	}{
 		{
 			"bad duration unit",
-			[]string{"WATARI_GLOBAL_INTERVAL=2hr"},
-			[]string{"WATARI_GLOBAL_INTERVAL:", `unknown unit "hr"`},
+			[]string{"WATARI_GLOBAL_TIMEOUT=2hr"},
+			[]string{"WATARI_GLOBAL_TIMEOUT:", `unknown unit "hr"`},
 		},
 		{
 			"bare number duration is ambiguous",
@@ -141,9 +141,14 @@ func TestConfigFromEnv_Errors(t *testing.T) {
 			[]string{"WATARI_BACKOFF_JITTER:", `unknown jitter "random"`},
 		},
 		{
-			"interval typo below floor",
-			[]string{"WATARI_MONTHLY_INTERVAL=1s"},
-			[]string{"monthly job: interval 1s is below min"},
+			"negative timeout parses but fails validation",
+			[]string{"WATARI_MONTHLY_TIMEOUT=-1s"},
+			[]string{"monthly run: timeout must be a positive real"},
+		},
+		{
+			"removed interval key is unknown, not an error",
+			[]string{"WATARI_MONTHLY_INTERVAL=bad", "WATARI_BACKOFF_MAX_ATTEMPTS=0"},
+			[]string{"backoff: max attempts"},
 		},
 		{
 			"single override breaks cross-field rule with a default",
@@ -153,26 +158,26 @@ func TestConfigFromEnv_Errors(t *testing.T) {
 		{
 			"every problem reported together",
 			[]string{
-				"WATARI_GLOBAL_INTERVAL=2hr",
+				"WATARI_GLOBAL_TIMEOUT=2hr",
 				"WATARI_BACKOFF_FACTOR=double",
 				"WATARI_BACKOFF_MAX_ATTEMPTS=0",
 			},
-			[]string{"WATARI_GLOBAL_INTERVAL:", "WATARI_BACKOFF_FACTOR:", "backoff: max attempts"},
+			[]string{"WATARI_GLOBAL_TIMEOUT:", "WATARI_BACKOFF_FACTOR:", "backoff: max attempts"},
 		},
 		{
-			"unknown job name",
-			[]string{"WATARI_JOBS=monthly,weekly"},
-			[]string{"WATARI_JOBS:", `unknown leaderboard "weekly"`},
+			"unknown run name",
+			[]string{"WATARI_RUNS=monthly,weekly"},
+			[]string{"WATARI_RUNS:", `unknown leaderboard "weekly"`},
 		},
 		{
-			"duplicate job name",
-			[]string{"WATARI_JOBS=global,global"},
-			[]string{"WATARI_JOBS:", `"global" listed more than once`},
+			"duplicate run name",
+			[]string{"WATARI_RUNS=global,global"},
+			[]string{"WATARI_RUNS:", `"global" listed more than once`},
 		},
 		{
-			"job list with no names",
-			[]string{"WATARI_JOBS= , ,"},
-			[]string{"WATARI_JOBS:", "no leaderboards listed"},
+			"run list with no names",
+			[]string{"WATARI_RUNS= , ,"},
+			[]string{"WATARI_RUNS:", "no leaderboards listed"},
 		},
 	}
 
@@ -180,7 +185,7 @@ func TestConfigFromEnv_Errors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg, _, err := ConfigFromEnv(DefaultConfig(), tt.environ)
 			assertErrContains(t, err, tt.want)
-			if cfg.Jobs != nil {
+			if cfg.Runs != nil {
 				t.Errorf("expected zero Config on error, got %+v", cfg)
 			}
 		})
@@ -189,31 +194,31 @@ func TestConfigFromEnv_Errors(t *testing.T) {
 
 func TestConfigFromEnv_JobsFilterKeepsListedOrder(t *testing.T) {
 	cfg, _, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_JOBS= global , monthly ",
-		"WATARI_GLOBAL_INTERVAL=3h",
+		"WATARI_RUNS= global , monthly ",
+		"WATARI_GLOBAL_TIMEOUT=3m",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	got := []models.Leaderboard{cfg.Jobs[0].Leaderboard, cfg.Jobs[1].Leaderboard}
+	got := []models.Leaderboard{cfg.Runs[0].Leaderboard, cfg.Runs[1].Leaderboard}
 	if !slices.Equal(got, []models.Leaderboard{models.GlobalLeaderboard, models.MonthlyLeaderboard}) {
-		t.Errorf("job order = %v", got)
+		t.Errorf("run order = %v", got)
 	}
-	if cfg.Jobs[0].Interval != 3*time.Hour {
-		t.Errorf("per-job override lost after filtering: %v", cfg.Jobs[0].Interval)
+	if cfg.Runs[0].Timeout != 3*time.Minute {
+		t.Errorf("per-run override lost after filtering: %v", cfg.Runs[0].Timeout)
 	}
 }
 
 func TestConfigFromEnv_JobsFilterDisablesOthers(t *testing.T) {
 	cfg, report, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_JOBS=monthly",
-		"WATARI_GLOBAL_INTERVAL=3h", // disabled job's key is still recognised
+		"WATARI_RUNS=monthly",
+		"WATARI_GLOBAL_TIMEOUT=3m", // disabled run's key is still recognised
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(cfg.Jobs) != 1 || cfg.Jobs[0].Leaderboard != models.MonthlyLeaderboard {
-		t.Errorf("jobs = %+v, want monthly only", cfg.Jobs)
+	if len(cfg.Runs) != 1 || cfg.Runs[0].Leaderboard != models.MonthlyLeaderboard {
+		t.Errorf("runs = %+v, want monthly only", cfg.Runs)
 	}
 	if len(report.Unknown) != 0 {
 		t.Errorf("Unknown = %v, want none", report.Unknown)
@@ -222,15 +227,15 @@ func TestConfigFromEnv_JobsFilterDisablesOthers(t *testing.T) {
 
 func TestConfigFromEnv_ReportsUnknownPrefixedKeys(t *testing.T) {
 	_, report, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_MONTLY_INTERVAL=5h", // typo
-		"WATARI_DEBUG=",             // unknown even when blank
-		"WATARI_MONTHLY_INTERVAL=2h",
+		"WATARI_MONTLY_TIMEOUT=5m", // typo
+		"WATARI_DEBUG=",            // unknown even when blank
+		"WATARI_MONTHLY_TIMEOUT=2m",
 		"HOME=/home/x", // non-prefixed vars are never reported
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := []string{"WATARI_DEBUG", "WATARI_MONTLY_INTERVAL"}
+	want := []string{"WATARI_DEBUG", "WATARI_MONTLY_TIMEOUT"}
 	if !slices.Equal(report.Unknown, want) {
 		t.Errorf("Unknown = %v, want %v", report.Unknown, want)
 	}
@@ -238,7 +243,7 @@ func TestConfigFromEnv_ReportsUnknownPrefixedKeys(t *testing.T) {
 
 func TestConfigFromEnv_ReportReturnedOnError(t *testing.T) {
 	_, report, err := ConfigFromEnv(DefaultConfig(), []string{
-		"WATARI_MONTHLY_INTERVAL=bad",
+		"WATARI_MONTHLY_TIMEOUT=bad",
 		"WATARI_TYPO=1",
 	})
 	if err == nil {
@@ -253,10 +258,8 @@ func TestConfigFromEnv_KeysFollowLeaderboardKind(t *testing.T) {
 	for _, tt := range []struct {
 		got, want string
 	}{
-		{envJobInterval(models.MonthlyLeaderboard), "WATARI_MONTHLY_INTERVAL"},
-		{envJobTimeout(models.MonthlyLeaderboard), "WATARI_MONTHLY_TIMEOUT"},
-		{envJobInterval(models.GlobalLeaderboard), "WATARI_GLOBAL_INTERVAL"},
-		{envJobTimeout(models.GlobalLeaderboard), "WATARI_GLOBAL_TIMEOUT"},
+		{envRunTimeout(models.MonthlyLeaderboard), "WATARI_MONTHLY_TIMEOUT"},
+		{envRunTimeout(models.GlobalLeaderboard), "WATARI_GLOBAL_TIMEOUT"},
 	} {
 		if tt.got != tt.want {
 			t.Errorf("key = %q, want %q", tt.got, tt.want)
