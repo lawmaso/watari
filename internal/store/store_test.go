@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -228,5 +229,29 @@ func TestPersistScrapeFailure(t *testing.T) {
 				)
 			}
 		})
+	}
+}
+
+func TestPersistScrape_UnknownConnectIsNull(t *testing.T) {
+	t.Parallel()
+	st := newTestStore(t)
+	ctx := context.Background()
+
+	stats := statsAt(t0)
+	stats.WarmErr = errors.New("warm-up failed")
+	if err := st.PersistScrape(
+		ctx, models.MonthlyLeaderboard,
+		nil, stats, oneAttempt,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	var connectMs *int
+	if err := st.pool.QueryRow(ctx, `SELECT connect_ms FROM scrapes`).Scan(&connectMs); err != nil {
+		t.Fatal(err)
+	}
+
+	if connectMs != nil {
+		t.Errorf("connect_ms = %d, want nil on warm-up failures", *connectMs)
 	}
 }
