@@ -31,7 +31,7 @@ func main() {
 
 func run(log *slog.Logger) error {
 	mInterval := flag.Duration("monthly-interval", 2*time.Hour, "how often to scrape the monthly leaderboard")
-	gInterval := flag.Duration("global-interval", 6*time.Hour, "how often to scrape the global leaderboard")
+	gInterval := flag.Duration("global-interval", 4*time.Hour, "how often to scrape the global leaderboard")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(
@@ -71,7 +71,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
-	log.Info("connected + pinged db")
+	log.Info("connected to + pinged db")
 
 	ex := pipeline.New(scraper.NewClient(), store.New(pool), cfg, log)
 	if err := daemon.Run(ctx, ex, tasks); err != nil && !errors.Is(err, context.Canceled) {
