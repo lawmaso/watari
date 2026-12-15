@@ -7,7 +7,7 @@ var SiteLocation *time.Location
 const (
 	MonthDateLayout  = "January 2, 2006, 3:04 pm" // monthly leaderboard format
 	GlobalDateLayout = "January 2, 2006"          // global leaderboard format
-	SiteOrigin       = "https://starbattle.puzzlebaron.com"
+	SiteOrigin       = "https://starbattle.puzzlebaron.com/"
 )
 
 func init() {

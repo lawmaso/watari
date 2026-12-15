@@ -1,4 +1,4 @@
-// Command pipeline run per configured leaderboard once, then exists.
+// Command pipeline run per configured leaderboard once, then exits.
 //
 // Designed to be interfaced with through a scheduler. Examples:
 //   - Google Cloud Scheduler → Cloud Run Job
@@ -27,7 +27,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 
 	"watari/internal/pipeline"
@@ -69,22 +68,7 @@ func run(log *slog.Logger) error {
 	}
 	log.Info("config loaded", "config", cfg, "env_overrides", report.Overrides)
 
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		return errors.New("DATABASE_URL not set")
-	}
-
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		return fmt.Errorf("connect db: %w", err)
-	}
-	defer pool.Close()
-
-	pingCtx, cancel := context.WithTimeout(ctx, pingTimeout)
-	defer cancel()
-	if err := pool.Ping(pingCtx); err != nil {
-		return fmt.Errorf("ping db: %w", err)
-	}
+	pool, err := store.Connect(ctx, os.Getenv("DATABASE_URL"))
 	log.Info("connected to db")
 
 	start := time.Now()
