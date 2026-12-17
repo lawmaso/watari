@@ -1,2 +1,10 @@
 .env
-.vscode
+.env.local
+
+.vscode/*
+.next
+.DS_Store
+node_modules/
+
+# local executables
+watari-daemon
