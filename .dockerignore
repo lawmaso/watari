@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!cmd/pipeline
+!internal/
+
+# exclude tests to keep test-only edits from
+# invalidating the build layer cache
+**/*_test.go
+**/testdata
