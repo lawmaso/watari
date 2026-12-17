@@ -11,7 +11,7 @@ on:
       - "db/**.sql"
       - "supabase/migrations/**.sql"
       - ".github/workflows/go.yml"
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
