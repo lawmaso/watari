@@ -1,0 +1,48 @@
+name: docker CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read  # needed by paths-filter
+    outputs:
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            docker:
+              - "Dockerfile"
+              - ".dockerignore"
+              - "go.mod"
+              - "go.sum"
+              - "cmd/pipeline/**"
+              - "internal/**"
+              - ".github/workflows/docker.yml"
+
+  docker:
+    name: docker build
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: docker build
+        run: docker build --platform linux/amd64 -t pipeline:docker-ci ./
