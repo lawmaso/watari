@@ -26,6 +26,7 @@ func Connect(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	defer cancel()
 
 	if err := pool.Ping(pingCtx); err != nil {
+		pool.Close()
 		return nil, fmt.Errorf("ping db: %w", err)
 	}
 

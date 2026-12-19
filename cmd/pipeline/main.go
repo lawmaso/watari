@@ -34,8 +34,6 @@ import (
 	"watari/internal/store"
 )
 
-const pingTimeout = 6 * time.Second
-
 func main() {
 	log := newLogger()
 	if err := run(log); err != nil {
@@ -69,7 +67,11 @@ func run(log *slog.Logger) error {
 	log.Info("config loaded", "config", cfg, "env_overrides", report.Overrides)
 
 	pool, err := store.Connect(ctx, os.Getenv("DATABASE_URL"))
-	log.Info("connected to db")
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	log.Info("connected to + pinged db")
 
 	start := time.Now()
 	err = pipeline.New(

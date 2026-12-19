@@ -5,21 +5,36 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
+	"strings"
 	"syscall"
-	"time"
 
 	"watari/internal/models"
 	"watari/internal/scraper"
 )
 
 func main() {
-	detailed := flag.Bool("detailed", false, "print detailed user info")
-	timeout := flag.Duration("timeout", 10*time.Second, "deadline per leaderboard scrape")
+	verbose := flag.Bool("v", false, "whether user info should be verbose")
+	iters := flag.Int("iters", 1, "how many scrapes to run")
 	flag.Parse()
 
-	client := scraper.NewClient()
-	failed := false
+	pager := os.Getenv("PAGER")
+	if pager == "" {
+		pager = "less"
+	}
+
+	cmd := exec.Command(pager)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		panic(err)
+	}
+	if err := cmd.Start(); err != nil {
+		panic(err)
+	}
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -28,52 +43,36 @@ func main() {
 	)
 	defer stop()
 
-	for _, lb := range []models.Leaderboard{
-		models.MonthlyLeaderboard,
-		models.GlobalLeaderboard,
-	} {
-		// Check if interrupted between scrapes
-		if ctx.Err() != nil {
-			os.Exit(128 + int(syscall.SIGINT))
-		}
+	client := scraper.NewClient()
 
-		users, stats, err := scrapeOne(ctx, client, lb, *timeout)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%v: %v\n", lb, err)
-			failed = true
-			continue
-		}
-
-		fmt.Printf(
-			"---- %v (%d users, %s)\n",
-			lb, len(users),
-			stats.Duration.Round(time.Millisecond),
-		)
-
-		for _, user := range users {
-			if *detailed {
-				fmt.Println(user.DetailedString())
-			} else {
-				fmt.Println(user.String())
+	for range *iters {
+		for _, lb := range []models.Leaderboard{
+			models.MonthlyLeaderboard,
+			models.GlobalLeaderboard,
+		} {
+			users, stats, err := client.ScrapeUsers(ctx, lb)
+			if err != nil {
+				fmt.Fprintf(stdin, "%v: scrape failed: %v\n", lb.DBKind(), err)
+				continue
 			}
+
+			printFmt := "%s [users=%d | connect=%v | scrape=%v]"
+			print := fmt.Sprintf(printFmt, lb.String(), len(users), stats.Connect, stats.Duration)
+			fmt.Fprintln(stdin, print)
+			fmt.Fprintln(stdin, strings.Repeat("-", len(print)))
+
+			for _, u := range users {
+				if !*verbose {
+					fmt.Fprintln(stdin, "  ", u.String())
+				} else {
+					fmt.Fprintln(stdin, "  ", u.DetailedString())
+				}
+			}
+
+			fmt.Fprintln(stdin)
 		}
-		fmt.Println()
 	}
 
-	if failed {
-		os.Exit(1)
-	}
-	os.Exit(0)
-}
-
-// Each scrape gets its own deadline; derived from original signal ctx
-func scrapeOne(
-	ctx context.Context,
-	client *scraper.Client,
-	lb models.Leaderboard,
-	timeout time.Duration,
-) ([]*models.User, *scraper.Stats, error) {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-	return client.ScrapeUsers(ctx, lb)
+	stdin.Close()
+	cmd.Wait()
 }

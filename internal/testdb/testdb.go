@@ -122,7 +122,9 @@ func Run(m *testing.M) int {
 	return code
 }
 
-func Pool(t *testing.T) *pgxpool.Pool {
+// ensure starts the shared container on first use. Skips in -short mode
+// or when the container cannot start (fails instead when CI is set)
+func ensure(t *testing.T) {
 	t.Helper()
 
 	if testing.Short() {
@@ -136,6 +138,19 @@ func Pool(t *testing.T) *pgxpool.Pool {
 		}
 		t.Skipf("testdb: skipping integration test: %v", db.err)
 	}
+}
+
+// DSN returns the connection string of the shared test database. Callers get
+// the default schema, not an isolated one: use Pool for tests that write
+func DSN(t *testing.T) string {
+	t.Helper()
+	ensure(t)
+	return db.dsn
+}
+
+func Pool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	ensure(t)
 
 	ctx := context.Background()
 
