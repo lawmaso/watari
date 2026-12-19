@@ -3,26 +3,42 @@ name: golang CI
 on:
   pull_request:
     branches: [main]
-    paths: &go-paths  # go deps in project
-      - "**.go"
-      - "go.mod"
-      - "go.sum"
-      - "sqlc.yaml"
-      - "db/**.sql"
-      - "supabase/migrations/**.sql"
-      - ".github/workflows/go.yml"
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
+  changes:
+    name: detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read  # needed by paths-filter
+    outputs:
+      go: ${{ steps.filter.outputs.go }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            go:  # go deps in project
+              - "**.go"
+              - "go.mod"
+              - "go.sum"
+              - "sqlc.yaml"
+              - "db/**.sql"
+              - "supabase/migrations/**.sql"
+              - ".github/workflows/go.yml"
+
   lint:
     name: lint & build
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -56,6 +72,8 @@ jobs:
 
   sqlc:
     name: sqlc generated code is current
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -70,6 +88,8 @@ jobs:
 
   test:
     name: test
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest # has docker; integration tests start postgres via internal/testdb
     timeout-minutes: 15
     steps:
