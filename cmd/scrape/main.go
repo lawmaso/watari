@@ -52,7 +52,7 @@ func main() {
 		} {
 			users, stats, err := client.ScrapeUsers(ctx, lb)
 			if err != nil {
-				fmt.Printf("%v: scrape failed: %w\n", lb.DBKind(), err)
+				fmt.Fprintf(stdin, "%v: scrape failed: %v\n", lb.DBKind(), err)
 				continue
 			}
 
