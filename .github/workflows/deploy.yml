@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}  # no ref; group serializes per workflow
   cancel-in-progress: false
 
 jobs:
