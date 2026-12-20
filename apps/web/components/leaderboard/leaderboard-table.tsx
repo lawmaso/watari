@@ -11,9 +11,11 @@ import {
     type SortingState,
 } from "@tanstack/react-table"
 import {
+    CalendarFoldIcon,
     ChevronLeftIcon,
     ChevronRightIcon,
-    HistoryIcon,
+    DiffIcon,
+    PercentIcon,
     SearchIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -55,7 +57,7 @@ import { cn } from "@/lib/utils"
 
 import { buildColumns, DELTA_COLUMN_IDS } from "./columns"
 
-const PAGE_SIZES = ["25", "50", "100"]
+const PAGE_SIZES = ["25", "50", "100", "125", "150", "200"]
 const HIDDEN = Object.fromEntries(DELTA_COLUMN_IDS.map((id) => [id, false]))
 
 export function LeaderboardTable({
@@ -69,7 +71,7 @@ export function LeaderboardTable({
 }) {
     const searchParams = useSearchParams()
     const [sorting, setSorting] = useState<SortingState>([
-        { id: "rank", desc: false },
+        { id: "rank", desc: false }
     ])
     const [filter, setFilter] = useState("")
     const [showDropped, setShowDropped] = useState(false)
@@ -128,13 +130,13 @@ export function LeaderboardTable({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
                 <InputGroup className="w-full max-w-64">
                     <InputGroupAddon>
                         <SearchIcon />
                     </InputGroupAddon>
                     <InputGroupInput
-                        placeholder="Search users…"
+                        placeholder="Search users"
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                         aria-label="Search users"
@@ -149,11 +151,11 @@ export function LeaderboardTable({
                     }
                     aria-label="Change format"
                 >
-                    <ToggleGroupItem value="abs" className="px-2.5">
-                        Δ Change
+                    <ToggleGroupItem value="abs">
+                        <DiffIcon />
                     </ToggleGroupItem>
-                    <ToggleGroupItem value="pct" className="px-2.5">
-                        % Change
+                    <ToggleGroupItem value="pct">
+                        <PercentIcon />
                     </ToggleGroupItem>
                 </ToggleGroup>
                 {hasBaseline && (
@@ -179,10 +181,9 @@ export function LeaderboardTable({
                         size="sm"
                         variant={selected.length > 0 ? "default" : "outline"}
                         disabled={selected.length === 0}
-                        nativeButton={false}
                         render={<Link href={historyHref} />}
                     >
-                        <HistoryIcon /> Compare history
+                        <CalendarFoldIcon /> Compare history
                     </Button>
                 </div>
             </div>

@@ -7,6 +7,8 @@ import {
     ArrowUpDownIcon,
     ArrowUpIcon,
     ChevronsUpDownIcon,
+
+    TrashIcon,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -91,16 +93,13 @@ function MetricHeader({
                 {meta.short}
                 {byDelta ? (
                     <span className="inline-flex items-center text-[10px]">
-                        Δ<SortIcon dir={byDelta} />
+                        <SortIcon dir={byDelta} />
                     </span>
                 ) : (
                     <SortIcon dir={byValue} />
                 )}
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align={isRank ? "start" : "end"}
-                className="w-52"
-            >
+            <DropdownMenuContent className="w-fit">
                 <DropdownMenuGroup>
                     <DropdownMenuLabel>{meta.label}</DropdownMenuLabel>
                     <DropdownMenuItem
@@ -119,21 +118,17 @@ function MetricHeader({
                     <DropdownMenuLabel>Change</DropdownMenuLabel>
                     <DropdownMenuItem
                         disabled={!hasBaseline}
-                        onClick={() =>
-                            sortBy(deltaColumn, meta.better === "higher")
-                        }
+                        onClick={() => sortBy(deltaColumn, meta.better === "higher")}
                     >
                         <ArrowUpIcon className="text-trend-up" />
-                        {isRank ? "Most places gained" : "Biggest improvement"}
+                        Improvement
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         disabled={!hasBaseline}
-                        onClick={() =>
-                            sortBy(deltaColumn, meta.better !== "higher")
-                        }
+                        onClick={() => sortBy(deltaColumn, meta.better !== "higher")}
                     >
                         <ArrowDownIcon className="text-trend-down" />
-                        {isRank ? "Most places lost" : "Biggest decline"}
+                        Decline
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
                 {(byValue || byDelta) && (
@@ -145,6 +140,7 @@ function MetricHeader({
                                 deltaColumn?.clearSorting()
                             }}
                         >
+                            <TrashIcon />
                             Clear sort
                         </DropdownMenuItem>
                     </>
@@ -177,21 +173,19 @@ function metricColumn(
             const shown = v ?? r.prev[metric]
             return (
                 <div className="flex flex-col items-end gap-0.5 leading-tight">
-                    <span
-                        className={cn(
-                            "tabular-nums",
-                            v === null && "text-muted-foreground line-through"
-                        )}
-                    >
+                    <span className={cn(
+                        "tabular-nums",
+                        v === null && "text-muted-foreground line-through"
+                    )}>
                         {shown === null ? "—" : meta.format(shown)}
                     </span>
+
                     {r.status === "same" && (
                         <DeltaCell
                             metric={metric}
                             delta={r.deltas[metric]}
                             format={opts.deltaFormat}
                             hideFlat
-                            className="text-[11px]"
                         />
                     )}
                 </div>
@@ -245,15 +239,12 @@ export function buildColumns(opts: ColumnOptions): ColumnDef<LeaderboardRow>[] {
                 const r = row.original
                 return (
                     <div className="flex items-center gap-2">
-                        <span
-                            className={cn(
-                                "min-w-8 font-mono font-medium tabular-nums",
-                                r.values.rank === null &&
-                                    "text-muted-foreground"
-                            )}
-                        >
+                        <span className={cn(
+                            "min-w-8 font-mono font-medium tabular-nums",
+                            r.values.rank === null && "text-muted-foreground"                        )}>
                             {r.values.rank === null ? "—" : `#${r.values.rank}`}
                         </span>
+
                         {r.status === "same" && (
                             <DeltaCell
                                 metric="rank"
@@ -291,11 +282,10 @@ export function buildColumns(opts: ColumnOptions): ColumnDef<LeaderboardRow>[] {
                         >
                             {r.username}
                         </Link>
+
                         {r.status !== "same" && (
                             <Badge
-                                variant={
-                                    r.status === "new" ? "secondary" : "outline"
-                                }
+                                variant={r.status === "new" ? "secondary" : "outline"}
                                 className="h-4 px-1 text-[10px] uppercase"
                             >
                                 {r.status}
