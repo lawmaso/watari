@@ -188,7 +188,7 @@ export function LeaderboardTable({
                 </div>
             </div>
 
-            <div className="border">
+            <div className="border [&_[data-slot=table-container]]:overflow-y-hidden">
                 <Table>
                     <TableHeader className="bg-muted/40">
                         {table.getHeaderGroups().map((hg) => (
@@ -265,7 +265,7 @@ export function LeaderboardTable({
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span className="tabular-nums">
-                    {first}–{last} of {total} users
+                    {first}-{last} of {total} users
                 </span>
                 <div className="flex items-center gap-2">
                     <span>Rows</span>
