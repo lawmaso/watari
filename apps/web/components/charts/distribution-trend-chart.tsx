@@ -25,9 +25,9 @@ import { ChartEmpty } from "./chart-card"
 import { compact, timeTickFormat } from "./format"
 
 const config = {
-    outer: { label: "10th–90th pct", color: "var(--seq-1)" },
-    inner: { label: "25th–75th pct", color: "var(--seq-2)" },
-    median: { label: "Median", color: "var(--seq-3)" },
+    outer: { label: "p10-p90", color: "var(--seq-1)" },
+    inner: { label: "p25-p75", color: "var(--seq-2)" },
+    median: { label: "p50", color: "var(--seq-3)" },
 } satisfies ChartConfig
 
 /** The spread of a metric across users, bucket by bucket (`leaderboard_series`). */

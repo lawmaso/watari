@@ -12,26 +12,26 @@ import { METRIC_META } from "@/lib/analytics/metrics"
 import type { Metric, SummaryStats } from "@/lib/analytics/types"
 
 const ROWS: { key: keyof SummaryStats; label: string }[] = [
-    { key: "max", label: "Max" },
-    { key: "p90", label: "90th pct" },
-    { key: "p75", label: "75th pct" },
-    { key: "median", label: "Median" },
-    { key: "mean", label: "Mean" },
-    { key: "p25", label: "25th pct" },
-    { key: "p10", label: "10th pct" },
     { key: "min", label: "Min" },
+    { key: "p10", label: "p10" },
+    { key: "p25", label: "p25" },
+    { key: "median", label: "p50" },
+    { key: "p75", label: "p75" },
+    { key: "p90", label: "p90" },
+    { key: "max", label: "Max" },
+    { key: "mean", label: "Mean" },
     { key: "stddev", label: "Std dev" },
 ]
 
 /** Percentiles of the metric, now vs baseline, from `metric_summary`. */
 export function SummaryTable({
     metric,
-    now,
     then,
+    now,
 }: {
     metric: Metric
-    now: SummaryStats | null
     then: SummaryStats | null
+    now: SummaryStats | null
 }) {
     const meta = METRIC_META[metric]
     const fmt = (v: number | null | undefined) =>
