@@ -36,7 +36,7 @@ export function LeaderboardSwitcher({
     const items: Record<string, string> = {
         global: "Global",
         ...Object.fromEntries(
-            months.map((p) => [periodSlug(p), formatPeriod(p)])
+            months.map((p) => [periodSlug(p), periodSlug(p)])
         ),
     }
 
@@ -68,10 +68,9 @@ export function LeaderboardSwitcher({
                 <SelectItem value="global">Global</SelectItem>
                 <SelectSeparator />
                 <SelectGroup>
-                    <SelectLabel>Monthly</SelectLabel>
                     {months.map((p) => (
                         <SelectItem key={p} value={periodSlug(p)}>
-                            {formatPeriod(p)}
+                            {periodSlug(p)}
                         </SelectItem>
                     ))}
                 </SelectGroup>

@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, InfoIcon, TriangleAlertIcon } from "lucide-react"
+import { ArrowRightCircleIcon, InfoIcon, TriangleAlertIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -25,16 +25,6 @@ export function PairBanner({
 }) {
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-            <span>
-                Snapshot{" "}
-                <time
-                    className="font-medium text-foreground tabular-nums"
-                    dateTime={pair.currAt}
-                >
-                    {formatInstant(pair.currAt)} ET
-                </time>
-            </span>
-            <ArrowLeftIcon className="size-3" aria-hidden />
             {pair.prevAt ? (
                 <span>
                     {comparisonLabel(compare, leaderboard)}{" "}
@@ -50,6 +40,20 @@ export function PairBanner({
                     <InfoIcon /> No earlier scrape to compare with
                 </Badge>
             )}
+
+            <ArrowRightCircleIcon className="size-4" />
+
+            <span>
+                Snapshot{" "}
+                <time
+                    className="font-medium text-foreground tabular-nums"
+                    dateTime={pair.currAt}
+                >
+                    {formatInstant(pair.currAt)} ET
+                </time>
+            </span>
+
+
             {pair.fallback && (
                 <Tooltip>
                     <TooltipTrigger

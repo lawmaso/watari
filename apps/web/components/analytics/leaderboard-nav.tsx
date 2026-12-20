@@ -1,15 +1,14 @@
 "use client"
 
-import { ChartColumnIcon, HistoryIcon, TableIcon } from "lucide-react"
+import { ScrollIcon, ChartBellCurveIcon, CalendarFoldIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-
 import { Button } from "@/components/ui/button"
 
 const TABS = [
-    { href: "", label: "Leaderboard", icon: TableIcon },
-    { href: "/charts", label: "Charts", icon: ChartColumnIcon },
-    { href: "/history", label: "History", icon: HistoryIcon },
+    { href: "", label: "Leaderboard", icon: ScrollIcon },
+    { href: "/charts", label: "Charts", icon: ChartBellCurveIcon },
+    { href: "/history", label: "History", icon: CalendarFoldIcon },
 ] as const
 
 export function LeaderboardNav({ slug }: { slug: string }) {

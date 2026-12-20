@@ -56,8 +56,8 @@ export function formatPeriod(p: Period, style: "long" | "short" = "long") {
 
 export function leaderboardTitle(lb: LeaderboardContext) {
     return lb.kind === "global"
-        ? "Global leaderboard"
-        : `${formatPeriod(lb.period)} leaderboard`
+        ? "Global"
+        : `${periodSlug(lb.period)}`
 }
 
 /** `[first of month 00:00 ET, first of next month 00:00 ET)`. */
@@ -226,12 +226,10 @@ export function comparisonLabel(c: Comparison, lb: LeaderboardContext): string {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Formatting (always in the site's timezone)
-
+/** */
 export function formatInstant(
     iso: string,
-    pattern = "MMM d, yyyy HH:mm"
+    pattern = "MMM d, yyyy @ HH:mm"
 ): string {
     return format(et(new Date(iso)), pattern)
 }
@@ -239,5 +237,5 @@ export function formatInstant(
 export function formatRange(r: DateRange): string {
     const sameYear = et(r.from).getFullYear() === et(r.to).getFullYear()
     const pattern = sameYear ? "MMM d, HH:mm" : "MMM d, yyyy HH:mm"
-    return `${format(et(r.from), pattern)} – ${format(et(r.to), pattern)} ET`
+    return `${format(et(r.from), pattern)} - ${format(et(r.to), pattern)} ET`
 }

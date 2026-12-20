@@ -63,7 +63,7 @@ export function PageHeader({
     children?: React.ReactNode
 }) {
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex justify-between gap-4">
             <div className="flex flex-col gap-1">
                 <h1 className="text-lg font-semibold tracking-tight">
                     {title}
