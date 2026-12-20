@@ -1,4 +1,4 @@
-import { CircleAlertIcon, DatabaseIcon } from "lucide-react"
+import { CircleAlertIcon, FileDatabaseIcon } from "lucide-react"
 
 import {
     Empty,
@@ -10,19 +10,19 @@ import {
 } from "@/components/ui/empty"
 
 export function NoData({
-    title = "No scrapes yet",
-    description = "There is no leaderboard data in this range yet. Scrapes run hourly.",
+    title = "No scrapes found",
+    description = "No data has been scraped for this range (yet?)",
     children,
 }: {
     title?: string
-    description?: React.ReactNode
+    description?: string,
     children?: React.ReactNode
 }) {
     return (
-        <Empty className="border border-dashed">
+        <Empty className="border border-solid">
             <EmptyHeader>
                 <EmptyMedia variant="icon">
-                    <DatabaseIcon />
+                    <FileDatabaseIcon />
                 </EmptyMedia>
                 <EmptyTitle>{title}</EmptyTitle>
                 <EmptyDescription>{description}</EmptyDescription>
@@ -40,7 +40,7 @@ export function ErrorState({
     children?: React.ReactNode
 }) {
     return (
-        <Empty className="border border-dashed">
+        <Empty className="border border-solid">
             <EmptyHeader>
                 <EmptyMedia variant="icon">
                     <CircleAlertIcon />
