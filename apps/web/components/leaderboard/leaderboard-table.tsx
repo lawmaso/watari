@@ -181,6 +181,7 @@ export function LeaderboardTable({
                         size="sm"
                         variant={selected.length > 0 ? "default" : "outline"}
                         disabled={selected.length === 0}
+                        nativeButton={false}
                         render={<Link href={historyHref} />}
                     >
                         <CalendarFoldIcon /> Compare history
