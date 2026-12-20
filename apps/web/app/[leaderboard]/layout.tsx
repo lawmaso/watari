@@ -1,4 +1,4 @@
-import { TrophyIcon } from "lucide-react"
+import { HatGlassesIcon, TrophyIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -43,11 +43,11 @@ export default async function LeaderboardLayout({
                             className="flex items-center gap-2 text-sm font-semibold"
                         >
                             <span className="flex size-7 items-center justify-center bg-primary text-primary-foreground">
-                                <TrophyIcon className="size-4" />
+                                <HatGlassesIcon className="size-4" />
                             </span>
                             Watari
                         </Link>
-                        <Separator orientation="vertical" className="h-6!" />
+                        <Separator orientation="vertical" />
                         <LeaderboardSwitcher
                             leaderboard={leaderboard}
                             periods={periods}
@@ -57,14 +57,13 @@ export default async function LeaderboardLayout({
                             {live ? (
                                 <Badge variant="outline" className="gap-1.5">
                                     <span className="relative flex size-2">
-                                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-trend-up opacity-60" />
-                                        <span className="relative inline-flex size-2 rounded-full bg-trend-up" />
+                                        <span className="absolute inline-flex size-full animate-ping bg-trend-up opacity-60" style={{ color: "var(--series-1)" }}/>
+                                        <span className="relative inline-flex size-2 bg-trend-up" style={{ color: "var(--series-1)" }}/>
                                     </span>
-                                    Live
                                 </Badge>
                             ) : (
                                 <Badge variant="secondary">
-                                    Archived month
+                                    ARCHIVED
                                 </Badge>
                             )}
                         </div>

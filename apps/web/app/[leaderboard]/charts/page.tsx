@@ -78,12 +78,12 @@ export default async function ChartsPage({
                         <ChartCard
                             className="lg:col-span-2"
                             title="Summary"
-                            description={`${meta.description}, ${meta.better} is better.`}
+                            description={`${meta.description} [${meta.better} is better]`}
                         >
                             <SummaryTable
                                 metric={query.metric}
-                                now={distribution.now}
                                 then={distribution.then}
+                                now={distribution.now}
                             />
                         </ChartCard>
                     </div>
@@ -94,7 +94,7 @@ export default async function ChartsPage({
 
             <ChartCard
                 title={`${meta.label} over time`}
-                description={`Median and spread across users, ${formatRange(query.window)}.`}
+                description={`Percentile bands [${formatRange(query.window)}]`}
             >
                 <DistributionTrendChart
                     series={series}

@@ -6,11 +6,7 @@ import { NoData, PageHeader } from "@/components/analytics/states"
 import { Highlights } from "@/components/leaderboard/highlights"
 import { LeaderboardTable } from "@/components/leaderboard/leaderboard-table"
 import { loadAnalyticsPage } from "@/lib/analytics/page"
-import {
-    leaderboardSlug,
-    parseLeaderboardSlug,
-    type SearchParams,
-} from "@/lib/analytics/params"
+import { leaderboardSlug, parseLeaderboardSlug, type SearchParams } from "@/lib/analytics/params"
 import { getLeaderboard } from "@/lib/analytics/queries"
 import { leaderboardTitle } from "@/lib/analytics/range"
 
@@ -31,16 +27,10 @@ export default async function LeaderboardPage({ params, searchParams }: Props) {
 
     return (
         <>
-            <PageHeader
-                title={leaderboardTitle(leaderboard)}
-                description={
-                    leaderboard.kind === "monthly"
-                        ? "Standings for this month. Every comparison stays inside the month."
-                        : "All-time standings, with changes against the selected baseline."
-                }
-            >
+            <PageHeader title={`${leaderboardTitle(leaderboard)} · leaderboard`}>
                 <AnalyticsToolbar state={page.toolbar} />
             </PageHeader>
+
             {snapshot ? (
                 <>
                     <PairBanner
