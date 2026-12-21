@@ -170,5 +170,8 @@
     }
     html {
         @apply font-sans;
+
+        /* always show scrollbar so loading states don't shift layout */
+        overflow-y: scroll;
     }
 }
