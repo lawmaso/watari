@@ -1,4 +1,4 @@
-import { HatGlassesIcon, TrophyIcon } from "lucide-react"
+import { HatGlassesIcon, InfoIcon, FolderClosedIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -9,12 +9,13 @@ import {
     AnalyticsNavigationProvider,
     PendingContent,
 } from "@/components/analytics/pending"
-import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { leaderboardSlug, parseLeaderboardSlug } from "@/lib/analytics/params"
 import { listPeriods } from "@/lib/analytics/queries"
 import { periodOf } from "@/lib/analytics/range"
 import type { Period } from "@/lib/analytics/types"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Button } from "@/components/ui/button"
 
 export default async function LeaderboardLayout({
     children,
@@ -53,19 +54,22 @@ export default async function LeaderboardLayout({
                             periods={periods}
                         />
                         <LeaderboardNav slug={leaderboardSlug(leaderboard)} />
+
                         <div className="ml-auto">
-                            {live ? (
-                                <Badge variant="outline" className="gap-1.5">
-                                    <span className="relative flex size-2">
-                                        <span className="absolute inline-flex size-full animate-ping bg-trend-up opacity-60" style={{ color: "var(--series-1)" }}/>
-                                        <span className="relative inline-flex size-2 bg-trend-up" style={{ color: "var(--series-1)" }}/>
-                                    </span>
-                                </Badge>
-                            ) : (
-                                <Badge variant="secondary">
-                                    ARCHIVED
-                                </Badge>
-                            )}
+                            <Tooltip>
+                                <TooltipTrigger render={
+                                    <Button variant="outline" size="icon-sm" className={live ? "animate-pulse" : ""}>
+                                        {live ? <InfoIcon /> : <FolderClosedIcon />}
+                                    </Button>
+                                }/>
+                                <TooltipContent>
+                                    {live ? (
+                                        <p>Scraping in progress</p>
+                                    ) : (
+                                        <p>Scraping is complete</p>
+                                    )}
+                                </TooltipContent>
+                            </Tooltip>
                         </div>
                     </div>
                 </header>
