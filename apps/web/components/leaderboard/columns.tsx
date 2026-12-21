@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { deltaSortKey } from "@/lib/analytics/deltas"
 import { METRIC_META } from "@/lib/analytics/metrics"
+import { formatInstant } from "@/lib/analytics/range"
 import {
     METRICS,
     type LeaderboardRow,
@@ -180,13 +181,18 @@ function metricColumn(
                         {shown === null ? "—" : meta.format(shown)}
                     </span>
 
-                    {r.status === "same" && (
-                        <DeltaCell
-                            metric={metric}
-                            delta={r.deltas[metric]}
-                            format={opts.deltaFormat}
-                            hideFlat
-                        />
+                    {/* fixed-height delta line keeps every row the same height */}
+                    {opts.hasBaseline && (
+                        <span className="flex h-4 items-center">
+                            {r.status === "same" && (
+                                <DeltaCell
+                                    metric={metric}
+                                    delta={r.deltas[metric]}
+                                    format={opts.deltaFormat}
+                                    hideFlat
+                                />
+                            )}
+                        </span>
                     )}
                 </div>
             )
@@ -320,7 +326,7 @@ export function buildColumns(opts: ColumnOptions): ColumnDef<LeaderboardRow>[] {
                 return (
                     <span
                         className="text-muted-foreground tabular-nums"
-                        title={iso ?? undefined}
+                        title={iso ? `${formatInstant(iso)} ET` : undefined}
                     >
                         {iso
                             ? formatDistanceToNowStrict(new Date(iso), {

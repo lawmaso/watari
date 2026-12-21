@@ -235,6 +235,7 @@ export function LeaderboardTable({
                                             key={cell.id}
                                             className={cn(
                                                 "py-1.5",
+                                                hasBaseline && "align-top",
                                                 cell.column.columnDef.meta
                                                     ?.align === "right" &&
                                                     "text-right"
@@ -256,7 +257,9 @@ export function LeaderboardTable({
                                     }
                                     className="h-24 text-center text-muted-foreground"
                                 >
-                                    No users match “{filter}”.
+                                    {filter
+                                        ? `No users match “${filter}”.`
+                                        : "No users in this snapshot."}
                                 </TableCell>
                             </TableRow>
                         )}
