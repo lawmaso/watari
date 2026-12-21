@@ -63,11 +63,15 @@ export function HistogramChart({
                     }
                 />
 
-                <Bar dataKey="then" fill="var(--color-then)" stackId="a" />
-                <Bar dataKey="now" fill="var(--color-now)" stackId="a" />
+                {/* side by side, not stacked: both bars count the same users */}
+                {hasBaseline && <Bar dataKey="then" fill="var(--color-then)" />}
+                <Bar dataKey="now" fill="var(--color-now)" />
 
                 {hasBaseline && (
-                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartLegend
+                        itemSorter={null}
+                        content={<ChartLegendContent />}
+                    />
                 )}
             </BarChart>
         </ChartContainer>

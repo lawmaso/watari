@@ -52,11 +52,11 @@ export function SummaryTable({
                     <TableCell className="text-muted-foreground">
                         Users
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                        {now?.n ?? "—"}
+                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                        {then?.n ?? "—"}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                        {then?.n ?? "—"}
+                        {now?.n ?? "—"}
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground tabular-nums">
                         {now && then
@@ -72,10 +72,10 @@ export function SummaryTable({
                             <TableCell className="text-muted-foreground">
                                 {label}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell className="text-right text-muted-foreground tabular-nums">
                                 {fmt(a)}
                             </TableCell>
-                            <TableCell className="text-right text-muted-foreground tabular-nums">
+                            <TableCell className="text-right tabular-nums">
                                 {fmt(b)}
                             </TableCell>
                             <TableCell className="text-right">
