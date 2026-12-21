@@ -4,6 +4,7 @@ import { ChartBellCurveIcon, CalendarFoldIcon, ListSortAscending } from "lucide-
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 const TABS = [
     { href: "", label: "Leaderboard", icon: ListSortAscending },
@@ -11,11 +12,20 @@ const TABS = [
     { href: "/history", label: "History", icon: CalendarFoldIcon },
 ] as const
 
-export function LeaderboardNav({ slug }: { slug: string }) {
+export function LeaderboardNav({
+    slug,
+    className,
+}: {
+    slug: string
+    className?: string
+}) {
     const pathname = usePathname()
     const search = useSearchParams().toString()
     return (
-        <nav className="flex items-center gap-1" aria-label="Views">
+        <nav
+            className={cn("flex items-center gap-1", className)}
+            aria-label="Views"
+        >
             {TABS.map(({ href, label, icon: Icon }) => {
                 const path = `/${slug}${href}`
                 const active = pathname === path

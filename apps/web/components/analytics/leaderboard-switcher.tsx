@@ -7,14 +7,13 @@ import {
     SelectContent,
     SelectGroup,
     SelectItem,
-    SelectLabel,
     SelectSeparator,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
 import { useAnalyticsParams } from "@/hooks/use-analytics-params"
 import { leaderboardSlug, PARAM, parseComparison } from "@/lib/analytics/params"
-import { formatPeriod, periodSlug } from "@/lib/analytics/range"
+import { periodSlug } from "@/lib/analytics/range"
 import type { LeaderboardContext, Period } from "@/lib/analytics/types"
 
 export function LeaderboardSwitcher({
@@ -59,7 +58,7 @@ export function LeaderboardSwitcher({
             onValueChange={(v) => v && onChange(v as string)}
         >
             <SelectTrigger
-                className="min-w-44 font-medium"
+                className="min-w-32 font-medium sm:min-w-44"
                 aria-label="Leaderboard"
             >
                 <SelectValue />

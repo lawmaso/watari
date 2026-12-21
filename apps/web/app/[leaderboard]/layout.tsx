@@ -1,21 +1,23 @@
-import { HatGlassesIcon, InfoIcon, FolderClosedIcon } from "lucide-react"
+import { HatGlassesIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AutoRefresh } from "@/components/analytics/auto-refresh"
 import { LeaderboardNav } from "@/components/analytics/leaderboard-nav"
 import { LeaderboardSwitcher } from "@/components/analytics/leaderboard-switcher"
+import { LiveStatus } from "@/components/analytics/live-status"
 import {
     AnalyticsNavigationProvider,
     PendingContent,
 } from "@/components/analytics/pending"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Separator } from "@/components/ui/separator"
 import { leaderboardSlug, parseLeaderboardSlug } from "@/lib/analytics/params"
 import { listPeriods } from "@/lib/analytics/queries"
 import { periodOf } from "@/lib/analytics/range"
 import type { Period } from "@/lib/analytics/types"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Button } from "@/components/ui/button"
+
+const REFRESH_MINUTES = 5
 
 export default async function LeaderboardLayout({
     children,
@@ -41,36 +43,33 @@ export default async function LeaderboardLayout({
                     <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
                         <Link
                             href="/global"
+                            aria-label="Watari home"
                             className="flex items-center gap-2 text-sm font-semibold"
                         >
                             <span className="flex size-7 items-center justify-center bg-primary text-primary-foreground">
                                 <HatGlassesIcon className="size-4" />
                             </span>
-                            Watari
+                            <span className="hidden sm:inline">Watari</span>
                         </Link>
                         <Separator orientation="vertical" />
                         <LeaderboardSwitcher
                             leaderboard={leaderboard}
                             periods={periods}
                         />
-                        <LeaderboardNav slug={leaderboardSlug(leaderboard)} />
 
-                        <div className="ml-auto">
-                            <Tooltip>
-                                <TooltipTrigger render={
-                                    <Button variant="outline" size="icon-sm" className={live ? "animate-pulse" : ""}>
-                                        {live ? <InfoIcon /> : <FolderClosedIcon />}
-                                    </Button>
-                                }/>
-                                <TooltipContent>
-                                    {live ? (
-                                        <p>Scraping in progress</p>
-                                    ) : (
-                                        <p>Scraping is complete</p>
-                                    )}
-                                </TooltipContent>
-                            </Tooltip>
+                        {/* first row on mobile, far right from md up */}
+                        <div className="ml-auto flex items-center gap-1 md:order-last">
+                            <LiveStatus
+                                live={live}
+                                refreshMinutes={REFRESH_MINUTES}
+                            />
+                            <ThemeToggle />
                         </div>
+
+                        <LeaderboardNav
+                            slug={leaderboardSlug(leaderboard)}
+                            className="w-full md:w-auto"
+                        />
                     </div>
                 </header>
                 <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6">
@@ -79,7 +78,7 @@ export default async function LeaderboardLayout({
                     </PendingContent>
                 </main>
             </div>
-            {live && <AutoRefresh />}
+            {live && <AutoRefresh every={REFRESH_MINUTES * 60_000} />}
         </AnalyticsNavigationProvider>
     )
 }
