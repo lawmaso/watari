@@ -60,7 +60,7 @@ export function Highlights({
 
     const pts = METRIC_META.total_points
     return (
-        <div className="grid grid-cols-4 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Stat label="Players" value={String(now.length)}>
                 {hasBaseline && (nNew > 0 || nDropped > 0) ? (
                     <span>

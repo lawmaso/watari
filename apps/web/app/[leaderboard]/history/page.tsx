@@ -73,18 +73,18 @@ export default async function HistoryPage({
                         : "How users moved over time. Gaps mean the user was off the leaderboard."
                 }
             >
-                <AnalyticsToolbar state={toolbar} compare={false} metric>
-                    <UserPicker
-                        users={current.map((r) => ({
-                            uid: r.uid,
-                            username: r.username,
-                            rank: r.values.rank,
-                        }))}
-                        selected={uids}
-                        names={names}
-                    />
-                </AnalyticsToolbar>
+                <AnalyticsToolbar state={toolbar} compare={false} metric />
             </PageHeader>
+
+            <UserPicker
+                users={current.map((r) => ({
+                    uid: r.uid,
+                    username: r.username,
+                    rank: r.values.rank,
+                }))}
+                selected={uids}
+                names={names}
+            />
 
             {uids.length === 0 ? (
                 <NoData

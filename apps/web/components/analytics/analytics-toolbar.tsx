@@ -19,7 +19,7 @@ export function AnalyticsToolbar({
     children?: React.ReactNode
 }) {
     return (
-        <div className="flex flex-wrap justify-end items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             <RangePicker state={state} />
             {compare && (
                 <ComparisonSelect

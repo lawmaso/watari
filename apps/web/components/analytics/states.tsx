@@ -1,5 +1,12 @@
-import { CircleAlertIcon, FileDatabaseIcon } from "lucide-react"
+import {
+    ArrowLeftIcon,
+    CircleAlertIcon,
+    FileDatabaseIcon,
+    SearchXIcon,
+} from "lucide-react"
+import Link from "next/link"
 
+import { Button } from "@/components/ui/button"
 import {
     Empty,
     EmptyContent,
@@ -63,18 +70,44 @@ export function PageHeader({
     children?: React.ReactNode
 }) {
     return (
-        <div className="flex justify-between gap-4">
-            <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+            <div className="flex min-w-0 flex-col gap-1 lg:max-w-sm lg:shrink-0">
                 <h1 className="text-lg font-semibold tracking-tight">
                     {title}
                 </h1>
                 {description && (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-pretty text-muted-foreground">
                         {description}
                     </p>
                 )}
             </div>
             {children}
         </div>
+    )
+}
+
+export function NotFoundState({ href }: { href: string }) {
+    return (
+        <Empty className="border border-solid">
+            <EmptyHeader>
+                <EmptyMedia variant="icon">
+                    <SearchXIcon />
+                </EmptyMedia>
+                <EmptyTitle>Not found</EmptyTitle>
+                <EmptyDescription>
+                    This leaderboard, user or page doesn&apos;t exist.
+                </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    nativeButton={false}
+                    render={<Link href={href} />}
+                >
+                    <ArrowLeftIcon /> Back to leaderboard
+                </Button>
+            </EmptyContent>
+        </Empty>
     )
 }
