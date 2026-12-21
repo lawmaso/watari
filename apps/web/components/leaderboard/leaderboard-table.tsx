@@ -235,7 +235,6 @@ export function LeaderboardTable({
                                             key={cell.id}
                                             className={cn(
                                                 "py-1.5",
-                                                hasBaseline && "align-top",
                                                 cell.column.columnDef.meta
                                                     ?.align === "right" &&
                                                     "text-right"

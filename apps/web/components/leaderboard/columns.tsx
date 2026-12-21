@@ -181,18 +181,13 @@ function metricColumn(
                         {shown === null ? "—" : meta.format(shown)}
                     </span>
 
-                    {/* fixed-height delta line keeps every row the same height */}
-                    {opts.hasBaseline && (
-                        <span className="flex h-4 items-center">
-                            {r.status === "same" && (
-                                <DeltaCell
-                                    metric={metric}
-                                    delta={r.deltas[metric]}
-                                    format={opts.deltaFormat}
-                                    hideFlat
-                                />
-                            )}
-                        </span>
+                    {r.status === "same" && (
+                        <DeltaCell
+                            metric={metric}
+                            delta={r.deltas[metric]}
+                            format={opts.deltaFormat}
+                            hideFlat
+                        />
                     )}
                 </div>
             )
