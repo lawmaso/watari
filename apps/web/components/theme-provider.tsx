@@ -13,6 +13,11 @@ function ThemeProvider({
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
+      // the script only needs to run from the server html; marking client
+      // renders as a data block stops react's "script tag" dev error
+      scriptProps={{
+        type: typeof window === "undefined" ? undefined : "application/json",
+      }}
       {...props}
     >
       <ThemeHotkey />
