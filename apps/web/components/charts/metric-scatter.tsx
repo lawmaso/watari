@@ -15,8 +15,11 @@ import type { LeaderboardRow, Metric } from "@/lib/analytics/types"
 import { ChartEmpty } from "./chart-card"
 import { compact } from "./format"
 
+// gutter in px between the plot edges and the outermost dots
+const EDGE = 12
+
 const config = {
-    top: { label: "Top 10", color: "var(--series-1)" },
+    top: { label: "Top 10", color: "var(--series-2)" },
     rest: { label: "Everyone else", color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
@@ -54,9 +57,12 @@ export function MetricScatter({
 
     const [mx, my] = [METRIC_META[x], METRIC_META[y]]
     const axisFmt = (m: Metric) => (v: number) =>
-        m === "avg_time_s" || m === "acceptance_rate"
-            ? METRIC_META[m].format(v)
-            : compact.format(v)
+        // ranks start at 1, so the nice 0 tick gets no label
+        m === "rank" && v < 1
+            ? ""
+            : m === "avg_time_s" || m === "acceptance_rate"
+              ? METRIC_META[m].format(v)
+              : compact.format(v)
 
     return (
         <ChartContainer config={config} className="aspect-auto h-72 w-full">
@@ -66,10 +72,8 @@ export function MetricScatter({
                     type="number"
                     dataKey="x"
                     name={mx.label}
-                    tickLine={false}
-                    axisLine={false}
                     tickMargin={8}
-                    domain={["auto", "auto"]}
+                    padding={{ left: EDGE, right: EDGE }}
                     reversed={x === "rank"}
                     tickFormatter={axisFmt(x)}
                 />
@@ -77,10 +81,8 @@ export function MetricScatter({
                     type="number"
                     dataKey="y"
                     name={my.label}
-                    tickLine={false}
-                    axisLine={false}
-                    width={48}
-                    domain={["auto", "auto"]}
+                    width={60}
+                    padding={{ top: EDGE, bottom: EDGE }}
                     reversed={y === "rank"}
                     tickFormatter={axisFmt(y)}
                 />
