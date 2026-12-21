@@ -42,8 +42,8 @@ export function SummaryTable({
             <TableHeader>
                 <TableRow className="hover:bg-transparent">
                     <TableHead>Statistic</TableHead>
-                    <TableHead className="text-right">Snapshot</TableHead>
-                    <TableHead className="text-right">Baseline</TableHead>
+                    <TableHead className="text-right">Then</TableHead>
+                    <TableHead className="text-right">Now</TableHead>
                     <TableHead className="text-right">Change</TableHead>
                 </TableRow>
             </TableHeader>
@@ -60,13 +60,13 @@ export function SummaryTable({
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground tabular-nums">
                         {now && then
-                            ? `${now.n - then.n >= 0 ? "+" : "−"}${Math.abs(now.n - then.n)}`
+                            ? `${now.n - then.n >= 0 ? "+" : "-"}${Math.abs(now.n - then.n)}`
                             : "—"}
                     </TableCell>
                 </TableRow>
                 {ROWS.map(({ key, label }) => {
-                    const a = now?.[key] ?? null
-                    const b = then?.[key] ?? null
+                    const a = then?.[key] ?? null
+                    const b = now?.[key] ?? null
                     return (
                         <TableRow key={key}>
                             <TableCell className="text-muted-foreground">
@@ -82,7 +82,7 @@ export function SummaryTable({
                                 {key === "stddev" ? (
                                     <span className="text-muted-foreground tabular-nums">
                                         {a !== null && b !== null
-                                            ? meta.formatDelta(a - b)
+                                            ? meta.formatDelta(b - a)
                                             : "—"}
                                     </span>
                                 ) : (
@@ -90,8 +90,8 @@ export function SummaryTable({
                                         metric={metric}
                                         delta={computeDelta(
                                             metric,
-                                            a,
                                             b,
+                                            a,
                                             then !== null
                                         )}
                                         className="text-xs"

@@ -56,18 +56,33 @@ export default async function ChartsPage({
                 <AnalyticsToolbar state={toolbar} metric />
             </PageHeader>
 
+            {distribution && (
+                <PairBanner
+                    pair={distribution.pair}
+                    compare={query.compare}
+                    leaderboard={leaderboard}
+                />
+            )}
+
+            <ChartCard
+                title={`${meta.label} over time`}
+                description={`Percentile bands [${formatRange(query.window)}]`}
+            >
+                <DistributionTrendChart
+                    series={series}
+                    metric={query.metric}
+                    from={toolbar.from}
+                    to={toolbar.to}
+                />
+            </ChartCard>
+
             {distribution && snapshot ? (
                 <>
-                    <PairBanner
-                        pair={distribution.pair}
-                        compare={query.compare}
-                        leaderboard={leaderboard}
-                    />
                     <div className="grid gap-4 lg:grid-cols-5">
                         <ChartCard
                             className="lg:col-span-3"
                             title={`${meta.label} distribution`}
-                            description="Users per value range in the snapshot, against the baseline."
+                            description="Users per value range in the selected scrapes (then vs. now)"
                         >
                             <HistogramChart
                                 bins={distribution.histogram}
@@ -91,18 +106,6 @@ export default async function ChartsPage({
             ) : (
                 <NoData />
             )}
-
-            <ChartCard
-                title={`${meta.label} over time`}
-                description={`Percentile bands [${formatRange(query.window)}]`}
-            >
-                <DistributionTrendChart
-                    series={series}
-                    metric={query.metric}
-                    from={toolbar.from}
-                    to={toolbar.to}
-                />
-            </ChartCard>
 
             <div className="grid gap-4 lg:grid-cols-2">
                 <ChartCard

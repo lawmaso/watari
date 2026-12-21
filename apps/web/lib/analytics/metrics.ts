@@ -3,6 +3,7 @@ import type { Metric } from "./types"
 export interface MetricMeta {
     label: string
     short: string
+    type: string
     description: string
     better: "higher" | "lower"
     /** Formats a value of the metric. */
@@ -39,6 +40,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     rank: {
         label: "Rank",
         short: "Rank",
+        type: "pos",
         description: "Position on the leaderboard",
         better: "lower",
         format: (v) => `#${int.format(v)}`,
@@ -47,6 +49,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     total_points: {
         label: "Total points",
         short: "Points",
+        type: "pts",
         description: "Points earned",
         better: "higher",
         ...integer,
@@ -54,6 +57,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     solved: {
         label: "Solved",
         short: "Solved",
+        type: "solved",
         description: "Problems solved",
         better: "higher",
         ...integer,
@@ -61,6 +65,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     attempted: {
         label: "Attempted",
         short: "Attempted",
+        type: "attempted",
         description: "Problems attempted",
         better: "higher",
         ...integer,
@@ -68,6 +73,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     acceptance_rate: {
         label: "Acceptance rate",
         short: "Accept %",
+        type: "percent",
         description: "Solved as a share of attempted",
         better: "higher",
         format: (v) => `${dec.format(v)}%`,
@@ -76,6 +82,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     avg_time_s: {
         label: "Average time",
         short: "Avg time",
+        type: "s",
         description: "Average time to solve",
         better: "lower",
         format: formatDuration,
@@ -84,6 +91,7 @@ export const METRIC_META: Record<Metric, MetricMeta> = {
     avg_points: {
         label: "Average points",
         short: "Avg pts",
+        type: "pts",
         description: "Points per solved problem",
         better: "higher",
         ...decimal,

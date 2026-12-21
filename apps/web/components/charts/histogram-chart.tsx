@@ -14,10 +14,11 @@ import { METRIC_META } from "@/lib/analytics/metrics"
 import type { HistogramBin, Metric } from "@/lib/analytics/types"
 
 import { ChartEmpty } from "./chart-card"
+import { compact } from "./format"
 
 const config = {
-    now: { label: "Snapshot", color: "var(--series-1)" },
-    then: { label: "Baseline", color: "var(--muted-foreground)" },
+    now: { label: "Now", color: "var(--series-1)" },
+    then: { label: "Then", color: "var(--series-8)" },
 } satisfies ChartConfig
 
 /** How many users fall in each value range, now vs the baseline (shared bins). */
@@ -34,29 +35,26 @@ export function HistogramChart({
     const fmt = METRIC_META[metric].format
     const data = bins.map((b) => ({
         ...b,
-        label: `${fmt(b.lo)} – ${fmt(b.hi)}`,
+        label: metric === "avg_time_s"
+            ? `${fmt(b.lo)} - ${fmt(b.hi)}`
+            : `${compact.format(b.lo)} - ${compact.format(b.hi)} ${METRIC_META[metric].type}`
     }))
 
     return (
         <ChartContainer config={config} className="aspect-auto h-72 w-full">
-            <BarChart data={data} barGap={2} margin={{ left: -12, right: 4 }}>
-                <CartesianGrid vertical={false} />
+            <BarChart data={data} barGap={0} margin={{ left: -12, right: 4 }}>
+                <CartesianGrid />
                 <XAxis
                     dataKey="lo"
-                    tickLine={false}
-                    axisLine={false}
                     tickMargin={8}
                     minTickGap={24}
-                    tickFormatter={(v: number) => fmt(v)}
+                    tickFormatter={(v: number) => metric === "avg_time_s" ? fmt(v) : compact.format(v)}
                 />
                 <YAxis
-                    tickLine={false}
-                    axisLine={false}
                     allowDecimals={false}
                     width={40}
                 />
                 <ChartTooltip
-                    cursor={false}
                     content={
                         <ChartTooltipContent
                             labelFormatter={(_, p) => p?.[0]?.payload?.label}
@@ -64,19 +62,10 @@ export function HistogramChart({
                         />
                     }
                 />
-                {hasBaseline && (
-                    <Bar
-                        dataKey="then"
-                        fill="var(--color-then)"
-                        fillOpacity={0.35}
-                        radius={[4, 4, 0, 0]}
-                    />
-                )}
-                <Bar
-                    dataKey="now"
-                    fill="var(--color-now)"
-                    radius={[4, 4, 0, 0]}
-                />
+
+                <Bar dataKey="then" fill="var(--color-then)" stackId="a" />
+                <Bar dataKey="now" fill="var(--color-now)" stackId="a" />
+
                 {hasBaseline && (
                     <ChartLegend content={<ChartLegendContent />} />
                 )}
