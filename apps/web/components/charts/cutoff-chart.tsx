@@ -17,7 +17,7 @@ import { ChartEmpty } from "./chart-card"
 import { compact, timeTickFormat } from "./format"
 
 const config = {
-    top1: { label: "#1", color: "var(--series-1)" },
+    top1: { label: "Top 1", color: "var(--series-1)" },
     top10: { label: "Top 10", color: "var(--series-2)" },
     top25: { label: "Top 25", color: "var(--series-3)" },
     top50: { label: "Top 50", color: "var(--series-4)" },

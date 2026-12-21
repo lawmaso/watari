@@ -51,7 +51,7 @@ export default async function ChartsPage({
         <>
             <PageHeader
                 title={`${leaderboardTitle(leaderboard)} · charts`}
-                description="Distributions and trends, computed from the same snapshots as the leaderboard."
+                description="Distributions and trends, computed from the same snapshots as the leaderboard"
             >
                 <AnalyticsToolbar state={toolbar} metric />
             </PageHeader>
@@ -93,7 +93,7 @@ export default async function ChartsPage({
                         <ChartCard
                             className="lg:col-span-2"
                             title="Summary"
-                            description={`${meta.description} [${meta.better} is better]`}
+                            description={`${meta.description}`}
                         >
                             <SummaryTable
                                 metric={query.metric}
@@ -110,7 +110,7 @@ export default async function ChartsPage({
             <div className="grid gap-4 lg:grid-cols-2">
                 <ChartCard
                     title="Points to reach each tier"
-                    description="Lowest points held inside the top N."
+                    description="Lowest points held inside the top N"
                 >
                     <CutoffChart
                         series={series}
@@ -120,7 +120,7 @@ export default async function ChartsPage({
                 </ChartCard>
                 <ChartCard
                     title="Metric vs metric"
-                    description="Every user in the snapshot."
+                    description="Every user in the selected snapshot"
                     action={
                         <div className="flex flex-wrap justify-end gap-2">
                             <MetricSelect
