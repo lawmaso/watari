@@ -123,8 +123,18 @@ export default async function ChartsPage({
                     description="Every user in the snapshot."
                     action={
                         <div className="flex flex-wrap justify-end gap-2">
-                            <MetricSelect value={x} param={PARAM.x} label="X" />
-                            <MetricSelect value={y} param={PARAM.y} label="Y" />
+                            <MetricSelect
+                                value={x}
+                                param={PARAM.x}
+                                label="X"
+                                className="min-w-0"
+                            />
+                            <MetricSelect
+                                value={y}
+                                param={PARAM.y}
+                                label="Y"
+                                className="min-w-0"
+                            />
                         </div>
                     }
                 >

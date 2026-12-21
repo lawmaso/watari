@@ -131,7 +131,10 @@ export function DistributionTrendChart({
                     dot={false}
                     isAnimationActive={false}
                 />
-                <ChartLegend content={<ChartLegendContent />} />
+                <ChartLegend
+                    itemSorter={null}
+                    content={<ChartLegendContent />}
+                />
             </ComposedChart>
         </ChartContainer>
     )

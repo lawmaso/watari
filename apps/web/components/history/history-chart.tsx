@@ -3,7 +3,7 @@
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
 import { ChartEmpty } from "@/components/charts/chart-card"
-import { compact, timeTickFormat } from "@/components/charts/format"
+import { compactTick, timeTickFormat } from "@/components/charts/format"
 import {
     ChartContainer,
     ChartLegend,
@@ -66,17 +66,32 @@ export function HistoryChart({
                 <YAxis
                     tickLine={false}
                     axisLine={false}
-                    width={metric === "avg_time_s" ? 64 : 48}
+                    width={
+                        metric === "avg_time_s"
+                            ? 64
+                            : metric === "rank"
+                              ? 48
+                              : 56
+                    }
                     reversed={metric === "rank"}
-                    domain={["auto", "auto"]}
+                    domain={
+                        // ranks start at #1, so never pad above it
+                        metric === "rank"
+                            ? [
+                                  (min: number) => Math.max(1, min - 1),
+                                  (max: number) => max + 1,
+                              ]
+                            : ["auto", "auto"]
+                    }
                     padding={{ top: 8, bottom: 8 }}
-                    allowDecimals={metric !== "rank"}
+                    // whole seconds, or close durations repeat as "2m 56s"
+                    allowDecimals={metric !== "rank" && metric !== "avg_time_s"}
                     tickFormatter={(v: number) =>
                         metric === "rank" ||
                         metric === "avg_time_s" ||
                         metric === "acceptance_rate"
                             ? meta.format(v)
-                            : compact.format(v)
+                            : compactTick.format(v)
                     }
                 />
                 <ChartTooltip
@@ -125,7 +140,12 @@ export function HistoryChart({
                     />
                 ))}
                 {legend && series.length > 1 && (
-                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartLegend
+                        itemSorter={null}
+                        content={
+                            <ChartLegendContent className="flex-wrap gap-y-1" />
+                        }
+                    />
                 )}
             </LineChart>
         </ChartContainer>

@@ -127,7 +127,10 @@ export function MetricScatter({
                     strokeWidth={2}
                     isAnimationActive={false}
                 />
-                <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+                <ChartLegend
+                    itemSorter={null}
+                    content={<ChartLegendContent nameKey="name" />}
+                />
             </ScatterChart>
         </ChartContainer>
     )

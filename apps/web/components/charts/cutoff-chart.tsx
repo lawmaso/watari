@@ -98,7 +98,12 @@ export function CutoffChart({
                         isAnimationActive={false}
                     />
                 ))}
-                <ChartLegend content={<ChartLegendContent />} />
+                <ChartLegend
+                    itemSorter={null}
+                    content={
+                        <ChartLegendContent className="flex-wrap gap-y-1" />
+                    }
+                />
             </LineChart>
         </ChartContainer>
     )
