@@ -59,16 +59,11 @@ export function DistributionTrendChart({
                 <CartesianGrid vertical={false} />
                 <XAxis
                     dataKey="bucket"
-                    tickLine={false}
-                    axisLine={false}
                     tickMargin={8}
-                    minTickGap={32}
                     tickFormatter={tick}
                 />
                 <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    width={48}
+                    width={60}
                     reversed={metric === "rank"}
                     tickFormatter={(v: number) =>
                         metric === "avg_time_s"

@@ -47,6 +47,7 @@ export function HistoryChart({
         series.map((s) => [`u${s.uid}`, { label: s.label, color: s.color }])
     )
     const tick = timeTickFormat(from, to)
+    const isRank = metric === "rank"
 
     return (
         <ChartContainer
@@ -54,18 +55,15 @@ export function HistoryChart({
             className={cn("aspect-auto h-80 w-full", className)}
         >
             <LineChart data={data} margin={{ left: 0, right: 8, top: 4 }}>
-                <CartesianGrid vertical={false} />
+                <CartesianGrid vertical={!isRank} />
                 <XAxis
                     dataKey="bucket"
-                    tickLine={false}
-                    axisLine={false}
                     tickMargin={8}
                     minTickGap={32}
                     tickFormatter={tick}
                 />
                 <YAxis
-                    tickLine={false}
-                    axisLine={false}
+                    
                     width={
                         metric === "avg_time_s"
                             ? 64

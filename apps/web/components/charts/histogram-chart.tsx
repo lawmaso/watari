@@ -17,8 +17,8 @@ import { ChartEmpty } from "./chart-card"
 import { compact } from "./format"
 
 const config = {
-    now: { label: "Now", color: "var(--series-1)" },
-    then: { label: "Then", color: "var(--series-8)" },
+    now: { label: "Now", color: "var(--seq-3)" },
+    then: { label: "Then", color: "var(--seq-2)" },
 } satisfies ChartConfig
 
 /** How many users fall in each value range, now vs the baseline (shared bins). */

@@ -36,24 +36,20 @@ export function CutoffChart({
     to: string
 }) {
     if (series.length === 0)
-        return <ChartEmpty>No scrapes in this range.</ChartEmpty>
+        return <ChartEmpty>No scrapes in this range</ChartEmpty>
     const tick = timeTickFormat(from, to)
 
     return (
         <ChartContainer config={config} className="aspect-auto h-72 w-full">
             <LineChart data={series} margin={{ left: 0, right: 8 }}>
-                <CartesianGrid vertical={false} />
+                <CartesianGrid />
                 <XAxis
                     dataKey="bucket"
-                    tickLine={false}
-                    axisLine={false}
                     tickMargin={8}
                     minTickGap={32}
                     tickFormatter={tick}
                 />
                 <YAxis
-                    tickLine={false}
-                    axisLine={false}
                     width={48}
                     tickFormatter={(v: number) => compact.format(v)}
                 />
