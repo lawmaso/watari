@@ -1,4 +1,4 @@
-import { ArrowLeftIcon } from "lucide-react"
+import { ArrowLeftIcon, UserIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -70,6 +70,7 @@ export default async function UserPage({ params, searchParams }: Props) {
             <PageHeader
                 title={
                     <span className="flex items-center gap-3">
+                        <UserIcon className="size-6" />
                         {profile.username}
                         {last?.values.rank && (
                             <Badge variant="secondary" className="font-mono">
@@ -78,7 +79,7 @@ export default async function UserPage({ params, searchParams }: Props) {
                         )}
                     </span>
                 }
-                description={`User ${profile.uid}${profile.memberSince ? ` · member since ${profile.memberSince}` : ""}`}
+                description={`UID ${profile.uid}${profile.memberSince ? ` · member since ${profile.memberSince}` : ""}`}
             >
                 <AnalyticsToolbar state={toolbar} compare={false} />
             </PageHeader>
@@ -153,7 +154,7 @@ export default async function UserPage({ params, searchParams }: Props) {
                                     metric={m}
                                     from={toolbar.from}
                                     to={toolbar.to}
-                                    legend={false}
+                                    // legend={false}
                                     className="h-48"
                                 />
                             </ChartCard>

@@ -46,9 +46,6 @@ export default async function LeaderboardLayout({
                             aria-label="Watari home"
                             className="flex items-center gap-2 text-sm font-semibold"
                         >
-                            <span className="flex size-7 items-center justify-center bg-primary text-primary-foreground">
-                                <HatGlassesIcon className="size-4" />
-                            </span>
                             <span className="hidden sm:inline">Watari</span>
                         </Link>
                         <Separator orientation="vertical" />
@@ -67,9 +64,9 @@ export default async function LeaderboardLayout({
                                 }/>
                                 <TooltipContent>
                                     {live ? (
-                                        <p>Scraping in progress</p>
+                                        <p>In progress</p>
                                     ) : (
-                                        <p>Scraping is complete</p>
+                                        <p>Complete</p>
                                     )}
                                 </TooltipContent>
                             </Tooltip>
