@@ -154,7 +154,6 @@ export default async function UserPage({ params, searchParams }: Props) {
                                     metric={m}
                                     from={toolbar.from}
                                     to={toolbar.to}
-                                    // legend={false}
                                     className="h-48"
                                 />
                             </ChartCard>

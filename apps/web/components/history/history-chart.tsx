@@ -111,7 +111,6 @@ export function HistoryChart({
                     content={
                         <SortedTooltipContent
                             ascending={metric === "rank" || metric === "avg_time_s"}
-                            indicator="line"
                             labelFormatter={(_, p) => 
                                 p?.[0]?.payload?.scrapedAt
                                     ? `${formatInstant(String(p[0].payload.scrapedAt), "MMM d, yyyy HH:mm")} ET`
