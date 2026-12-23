@@ -94,7 +94,7 @@ export function DistributionTrendChart({
                                     </span>
                                     <span className="font-mono font-medium text-foreground tabular-nums">
                                         {Array.isArray(value)
-                                            ? `${meta.format(Number(value[0]))} – ${meta.format(Number(value[1]))}`
+                                            ? `${meta.format(Number(value[0]))} - ${meta.format(Number(value[1]))}`
                                             : meta.format(Number(value))}
                                     </span>
                                 </div>

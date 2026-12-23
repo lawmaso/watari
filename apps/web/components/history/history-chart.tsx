@@ -1,5 +1,6 @@
 "use client"
 
+import type { ComponentProps } from "react"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
 import { ChartEmpty } from "@/components/charts/chart-card"
@@ -17,6 +18,23 @@ import { METRIC_META } from "@/lib/analytics/metrics"
 import { formatInstant } from "@/lib/analytics/range"
 import type { Metric } from "@/lib/analytics/types"
 import { cn } from "@/lib/utils"
+
+/**
+ * Recharts only applies itemSorter in its default tooltip content, so custom
+ * content has to sort the payload itself
+ */
+function SortedTooltipContent({
+    payload,
+    ascending,
+    ...props
+}: ComponentProps<typeof ChartTooltipContent> & { ascending: boolean }) {
+    const sorted = payload?.toSorted((a, b) =>
+        ascending
+            ? Number(a.value) - Number(b.value)
+            : Number(b.value) - Number(a.value)
+    )
+    return <ChartTooltipContent {...props} payload={sorted} />
+}
 
 /**
  * A metric per user over time. Buckets where a user was off the leaderboard
@@ -40,7 +58,7 @@ export function HistoryChart({
     legend?: boolean
 }) {
     if (data.length === 0 || series.length === 0) {
-        return <ChartEmpty>No scrapes in this range.</ChartEmpty>
+        return <ChartEmpty>No scrapes in this range</ChartEmpty>
     }
     const meta = METRIC_META[metric]
     const config: ChartConfig = Object.fromEntries(
@@ -63,7 +81,6 @@ export function HistoryChart({
                     tickFormatter={tick}
                 />
                 <YAxis
-                    
                     width={
                         metric === "avg_time_s"
                             ? 64
@@ -73,7 +90,6 @@ export function HistoryChart({
                     }
                     reversed={metric === "rank"}
                     domain={
-                        // ranks start at #1, so never pad above it
                         metric === "rank"
                             ? [
                                   (min: number) => Math.max(1, min - 1),
@@ -82,7 +98,6 @@ export function HistoryChart({
                             : ["auto", "auto"]
                     }
                     padding={{ top: 8, bottom: 8 }}
-                    // whole seconds, or close durations repeat as "2m 56s"
                     allowDecimals={metric !== "rank" && metric !== "avg_time_s"}
                     tickFormatter={(v: number) =>
                         metric === "rank" ||
@@ -94,29 +109,33 @@ export function HistoryChart({
                 />
                 <ChartTooltip
                     content={
-                        <ChartTooltipContent
+                        <SortedTooltipContent
+                            ascending={metric === "rank" || metric === "avg_time_s"}
                             indicator="line"
-                            labelFormatter={(_, p) =>
+                            labelFormatter={(_, p) => 
                                 p?.[0]?.payload?.scrapedAt
                                     ? `${formatInstant(String(p[0].payload.scrapedAt), "MMM d, yyyy HH:mm")} ET`
                                     : ""
                             }
-                            formatter={(value, name, item) => (
-                                <div className="flex w-full items-center justify-between gap-4">
-                                    <span className="flex items-center gap-1.5 text-muted-foreground">
-                                        <span
-                                            className="h-0.5 w-3 shrink-0"
-                                            style={{ background: item.color }}
-                                        />
-                                        {config[String(name)]?.label}
-                                    </span>
-                                    <span className="font-mono font-medium text-foreground tabular-nums">
-                                        {value === null || value === undefined
-                                            ? "off board"
-                                            : meta.format(Number(value))}
-                                    </span>
-                                </div>
-                            )}
+                            formatter={(value, name, item) => {
+                                return (
+                                    <div className="flex w-full items-center justify-between gap-4">
+                                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                                            <span
+                                                className="size-2.5 shrink-0 rounded-[2px]"
+                                                style={{ background: item.color }}
+                                            />
+                                            {config[String(name)]?.label}
+                                        </span>
+                                        <span className="font-mono font-medium text-foreground tabular-nums">
+                                            {value === null || value === undefined
+                                                ? ""
+                                                : meta.format(Number(value))
+                                            }
+                                        </span>
+                                    </div>
+                                )
+                            }}
                         />
                     }
                 />

@@ -66,16 +66,13 @@ export function CutoffChart({
                                 <div className="flex w-full items-center justify-between gap-4">
                                     <span className="flex items-center gap-1.5 text-muted-foreground">
                                         <span
-                                            className="h-0.5 w-3 shrink-0"
+                                            className="size-2.5 shrink-0 rounded-[2px]"
                                             style={{ background: item.color }}
                                         />
-                                        {
-                                            config[name as keyof typeof config]
-                                                ?.label
-                                        }
+                                        {config[name as keyof typeof config]?.label}
                                     </span>
                                     <span className="font-mono font-medium text-foreground tabular-nums">
-                                        {points.format(Number(value))} pts
+                                        {points.format(Number(value))}
                                     </span>
                                 </div>
                             )}
