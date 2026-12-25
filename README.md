@@ -2,11 +2,7 @@
 
 ## Architecture
 <div align="center">
-    <picture>
-        <!-- <source media="(prefers-color-scheme: light)" srcset="./docs/architecture-light.png"> -->
-        <!-- <source media="(prefers-color-scheme: dark)" srcset="./docs/architecture-dark.png"> -->
-        <img src="./docs/architecture-light.png" style="max-width: 100%;">
-    </picture>
+    <img src="./docs/architecture-light.png" alt="architecture overview">
 </div>
 
 ## Layout
@@ -30,7 +26,6 @@ supabase/migrations/      schema migrations
 ```
 
 ## Usage
-
 ```bash
 go run ./cmd/pipeline
 go run ./cmd/daemon [-global-interval duration] [-monthly-interval duration]
