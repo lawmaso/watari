@@ -134,7 +134,7 @@ export function RangePicker({ state }: { state: ToolbarState }) {
                     />
                     <div className="flex items-center justify-between gap-4 border-t p-3">
                         <p className="text-xs text-muted-foreground">
-                            Days in ET, both inclusive
+                            Days in ET
                         </p>
                         <Button
                             size="sm"

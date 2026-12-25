@@ -1,4 +1,4 @@
-import { FolderClosedIcon, HatGlassesIcon, InfoIcon } from "lucide-react"
+import { FolderClosedIcon, InfoIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -46,7 +46,7 @@ export default async function LeaderboardLayout({
                             aria-label="Watari home"
                             className="flex items-center gap-2 text-sm font-semibold"
                         >
-                            <span className="hidden sm:inline">Watari</span>
+                            <span className="text-lg sm:inline">Watari</span>
                         </Link>
                         <Separator orientation="vertical" />
                         <LeaderboardSwitcher
@@ -54,7 +54,6 @@ export default async function LeaderboardLayout({
                             periods={periods}
                         />
 
-                        {/* first row on mobile, far right from md up */}
                         <div className="ml-auto flex items-center gap-1 md:order-last">
                             <Tooltip>
                                 <TooltipTrigger render={

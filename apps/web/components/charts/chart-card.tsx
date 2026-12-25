@@ -24,7 +24,7 @@ export function ChartCard({
     return (
         <Card className={cn("min-w-0", className)}>
             <CardHeader>
-                <CardTitle>{title}</CardTitle>
+                <CardTitle className="font-medium">{title}</CardTitle>
                 {description && (
                     <CardDescription>{description}</CardDescription>
                 )}
