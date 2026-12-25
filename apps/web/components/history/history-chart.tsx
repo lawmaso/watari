@@ -73,7 +73,7 @@ export function HistoryChart({
             className={cn("aspect-auto h-80 w-full", className)}
         >
             <LineChart data={data} margin={{ left: 0, right: 8, top: 4 }}>
-                <CartesianGrid vertical={!isRank} />
+                <CartesianGrid />
                 <XAxis
                     dataKey="bucket"
                     tickMargin={8}

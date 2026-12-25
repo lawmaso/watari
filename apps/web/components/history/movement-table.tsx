@@ -40,11 +40,11 @@ export function MovementTable({
                     <TableHead className="text-right">Best</TableHead>
                     <TableHead className="text-right">Worst</TableHead>
                     {metric !== "rank" && (
-                        <TableHead className="text-right">
+                        <TableHead className="text-center">
                             {meta.short} change
                         </TableHead>
                     )}
-                    <TableHead className="text-right">On board</TableHead>
+                    <TableHead className="text-right">Seen</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -87,22 +87,23 @@ export function MovementTable({
                             {rank(m.worst)}
                         </TableCell>
                         {metric !== "rank" && (
-                            <TableCell className="text-right">
-                                <span className="mr-2 text-muted-foreground tabular-nums">
-                                    {m.metricLast === null
-                                        ? "—"
-                                        : meta.format(m.metricLast)}
-                                </span>
-                                <DeltaCell
-                                    metric={metric}
-                                    delta={computeDelta(
-                                        metric,
-                                        m.metricLast,
-                                        m.metricFirst,
-                                        m.present > 0
-                                    )}
-                                    className="text-xs"
-                                />
+                            <TableCell>
+                                <div className="grid grid-cols-2 items-center gap-x-3">
+                                    <span className="text-right text-muted-foreground tabular-nums">
+                                        {m.metricLast === null ? "—" : meta.format(m.metricLast)}
+                                    </span>
+                                    <div className="flex justify-start">
+                                        <DeltaCell
+                                            metric={metric}
+                                            delta={computeDelta(
+                                                metric,
+                                                m.metricLast,
+                                                m.metricFirst,
+                                                m.present > 0
+                                            )}
+                                        />
+                                    </div>
+                                </div>
                             </TableCell>
                         )}
                         <TableCell className="text-right text-muted-foreground tabular-nums">
