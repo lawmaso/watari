@@ -142,7 +142,7 @@ export function HistoryChart({
                     <Line
                         key={s.uid}
                         dataKey={`u${s.uid}`}
-                        type={metric === "rank" ? "stepAfter" : "monotone"}
+                        type={metric === "rank" ? "stepAfter" : "natural"}
                         stroke={`var(--color-u${s.uid})`}
                         strokeWidth={2}
                         dot={data.length <= 2 ? { r: 4 } : false}
