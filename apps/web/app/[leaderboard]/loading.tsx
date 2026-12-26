@@ -8,9 +8,9 @@ export default function Loading() {
                 <Skeleton className="h-7 w-full max-w-xl" />
             </div>
             <Skeleton className="h-4 w-full max-w-md" />
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                {Array.from({ length: 4 }, (_, i) => (
-                    <Skeleton key={i} className="h-24" />
+            <div className="flex gap-4 overflow-hidden pb-3">
+                {Array.from({ length: 5 }, (_, i) => (
+                    <Skeleton key={i} className="h-24 w-64 shrink-0" />
                 ))}
             </div>
             <Skeleton className="h-96" />

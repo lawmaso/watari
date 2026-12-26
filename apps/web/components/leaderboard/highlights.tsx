@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 import {
     Card,
     CardContent,
@@ -6,123 +8,133 @@ import {
     CardTitle,
 } from "@/components/ui/card"
 import { DeltaCell } from "@/components/analytics/delta-cell"
-import { computeDelta } from "@/lib/analytics/deltas"
+import {
+    biggestDrop,
+    highestEntry,
+    highestExit,
+    smallestGap,
+    topMover,
+} from "@/lib/analytics/highlights"
 import { METRIC_META } from "@/lib/analytics/metrics"
-import type { LeaderboardRow, Metric } from "@/lib/analytics/types"
+import {
+    METRICS,
+    type LeaderboardRow,
+    type Metric,
+} from "@/lib/analytics/types"
 
-function median(xs: number[]) {
-    if (xs.length === 0) return null
-    const s = [...xs].sort((a, b) => a - b)
-    const mid = Math.floor(s.length / 2)
-    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+const MOVER_LABEL: Record<Metric, string> = {
+    rank: "Largest climb",
+    total_points: "Most points gained",
+    solved: "Most solved",
+    attempted: "Most attempted",
+    acceptance_rate: "Largest acceptance gain",
+    avg_time_s: "Largest speed-up",
+    avg_points: "Largest avg points gain",
 }
 
-const present = (rows: LeaderboardRow[], m: Metric, side: "values" | "prev") =>
-    rows.flatMap((r) => (r[side][m] === null ? [] : [r[side][m]!]))
+const points = METRIC_META.total_points.format
+const rank = METRIC_META.rank.format
 
-/** Headline numbers for the snapshot, derived from the same rows as the table. */
+/**
+ * What stands out in the snapshot, derived from the same rows as the table.
+ * Highlights that nobody qualifies for are left out.
+ */
 export function Highlights({
     rows,
+    slug,
     hasBaseline,
 }: {
     rows: LeaderboardRow[]
+    slug: string
     hasBaseline: boolean
 }) {
-    const now = rows.filter((r) => r.status !== "dropped")
-    const before = rows.filter((r) => r.status !== "new")
+    const nPlayers = rows.filter((r) => r.status !== "dropped").length
     const nNew = rows.filter((r) => r.status === "new").length
     const nDropped = rows.filter((r) => r.status === "dropped").length
 
-    const leader = now.find((r) => r.values.rank === 1)
-    const medNow = median(present(now, "total_points", "values"))
-    const medThen = median(present(before, "total_points", "prev"))
+    const closest = smallestGap(rows)
+    const drop = biggestDrop(rows)
+    const entry = highestEntry(rows)
+    const exit = highestExit(rows)
 
-    const climber = [...now]
-        .filter((r) => r.deltas.rank.kind === "value" && r.deltas.rank.abs < 0)
-        .sort((a, b) => {
-            const da = a.deltas.rank,
-                db = b.deltas.rank
-            return (
-                (da.kind === "value" ? da.abs : 0) -
-                (db.kind === "value" ? db.abs : 0)
-            )
-        })[0]
-    const gainer = [...now]
-        .filter((r) => r.deltas.total_points.kind === "value")
-        .sort((a, b) => {
-            const da = a.deltas.total_points,
-                db = b.deltas.total_points
-            return (
-                (db.kind === "value" ? db.abs : 0) -
-                (da.kind === "value" ? da.abs : 0)
-            )
-        })[0]
+    const user = (r: LeaderboardRow, includeRank: boolean = true, includeUsername: boolean = true) => (
+        <Link
+            href={`/${slug}/users/${r.uid}`}
+            className="underline-offset-4 hover:underline"
+        >
+            {[includeRank && `#${r.values.rank}`, includeUsername && r.username]
+                .filter(Boolean)
+                .join(" ")
+            }
+        </Link>
+    )
 
-    const pts = METRIC_META.total_points
+    const movement = (r: LeaderboardRow, metric: Metric) => {
+        const value = r.values[metric]
+        return (
+            <span className="flex items-center gap-1.5">
+                <DeltaCell metric={metric} delta={r.deltas[metric]} />
+                {value !== null && `to ${METRIC_META[metric].format(value)}`}
+            </span>
+        )
+    }
+
     return (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Players" value={String(now.length)}>
-                {hasBaseline && (nNew > 0 || nDropped > 0) ? (
-                    <span>
+        <div
+            tabIndex={0}
+            className="flex scroll-px-px [scrollbar-width:thin] gap-4 overflow-x-scroll p-px pb-3 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+            <Stat label="Players" value={nPlayers}>
+                {!hasBaseline ? (
+                    "Nothing to compare with"
+                ) : nNew > 0 || nDropped > 0 ? (
+                    <>
                         <span className="text-trend-up">+{nNew} new</span> ·{" "}
                         <span className="text-trend-down">
-                            −{nDropped} dropped
+                            -{nDropped} dropped
                         </span>
-                    </span>
+                    </>
                 ) : (
                     "No entries or exits"
                 )}
             </Stat>
-            <Stat
-                label="Leader"
-                value={leader?.username ?? "—"}
-                sub={
-                    leader
-                        ? `${pts.format(leader.values.total_points ?? 0)} pts`
-                        : undefined
-                }
-            >
-                {leader && (
-                    <DeltaCell
-                        metric="total_points"
-                        delta={leader.deltas.total_points}
-                    />
-                )}
-            </Stat>
-            <Stat
-                label="Median points"
-                value={medNow === null ? "—" : pts.format(medNow)}
-            >
-                {medNow !== null && (
-                    <DeltaCell
-                        metric="total_points"
-                        delta={computeDelta(
-                            "total_points",
-                            medNow,
-                            medThen,
-                            hasBaseline
-                        )}
-                    />
-                )}
-            </Stat>
-            <Stat
-                label="Top mover"
-                value={climber?.username ?? gainer?.username ?? "—"}
-            >
-                {climber ? (
-                    <span className="inline-flex items-center gap-1">
-                        <DeltaCell metric="rank" delta={climber.deltas.rank} />{" "}
-                        places
-                    </span>
-                ) : gainer ? (
-                    <DeltaCell
-                        metric="total_points"
-                        delta={gainer.deltas.total_points}
-                    />
-                ) : (
-                    "No movement"
-                )}
-            </Stat>
+            {closest && (
+                <Stat
+                    label="Smallest gap"
+                    value={`${points(closest.gap)} pts`}
+                >
+                    {user(closest.chaser, true, false)} behind {user(closest.target, true, false)}
+                </Stat>
+            )}
+            {METRICS.map((metric) => {
+                const mover = topMover(rows, metric)
+                return (
+                    mover && (
+                        <Stat
+                            key={metric}
+                            label={MOVER_LABEL[metric]}
+                            value={user(mover, metric !== "rank")}
+                        >
+                            {movement(mover, metric)}
+                        </Stat>
+                    )
+                )
+            })}
+            {drop && (
+                <Stat label="Largest drop" value={user(drop, false)}>
+                    {movement(drop, "rank")}
+                </Stat>
+            )}
+            {entry && (
+                <Stat label="Highest entry" value={user(entry, false)}>
+                    Joined at {rank(entry.values.rank!)}
+                </Stat>
+            )}
+            {exit && (
+                <Stat label="Highest exit" value={user(exit, false)}>
+                    Was {rank(exit.prev.rank!)}
+                </Stat>
+            )}
         </div>
     )
 }
@@ -130,28 +142,21 @@ export function Highlights({
 function Stat({
     label,
     value,
-    sub,
     children,
 }: {
-    label: string
-    value: string
-    sub?: string
+    label: React.ReactNode
+    value: React.ReactNode
     children?: React.ReactNode
 }) {
     return (
-        <Card size="sm">
+        <Card size="sm" className="w-64 shrink-0">
             <CardHeader>
-                <CardDescription>{label}</CardDescription>
+                <CardDescription className="truncate">{label}</CardDescription>
                 <CardTitle className="truncate text-xl font-semibold tabular-nums">
                     {value}
-                    {sub && (
-                        <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            {sub}
-                        </span>
-                    )}
                 </CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-muted-foreground">
+            <CardContent className="-mb-1 truncate pb-1 text-xs text-muted-foreground tabular-nums">
                 {children}
             </CardContent>
         </Card>

@@ -40,6 +40,7 @@ export default async function LeaderboardPage({ params, searchParams }: Props) {
                     />
                     <Highlights
                         rows={snapshot.rows}
+                        slug={leaderboardSlug(leaderboard)}
                         hasBaseline={snapshot.pair.prevId !== null}
                     />
                     <LeaderboardTable
