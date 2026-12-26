@@ -58,10 +58,11 @@ export function LeaderboardSwitcher({
             onValueChange={(v) => v && onChange(v as string)}
         >
             <SelectTrigger
-                className="min-w-32 font-medium sm:min-w-44"
+                className="min-w-46 font-medium"
                 aria-label="Leaderboard"
             >
                 <SelectValue />
+                <span className="text-muted-foreground">Leaderboard</span>
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="global">Global</SelectItem>
