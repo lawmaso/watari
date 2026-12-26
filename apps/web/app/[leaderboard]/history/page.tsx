@@ -66,11 +66,11 @@ export default async function HistoryPage({
     return (
         <>
             <PageHeader
-                title={`${leaderboardTitle(leaderboard)} · history`}
+                title={`${leaderboardTitle(leaderboard)}`}
                 description={
                     leaderboard.kind === "monthly"
-                        ? "How users moved during the month. Discontinuities mean the user was off the leaderboard"
-                        : "How users moved over time. Discontinuities mean the user was off the leaderboard"
+                        ? "User movement during the month"
+                        : "User movement over time"
                 }
             >
                 <AnalyticsToolbar state={toolbar} compare={false} metric />

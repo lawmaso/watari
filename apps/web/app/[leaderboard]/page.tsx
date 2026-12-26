@@ -27,7 +27,7 @@ export default async function LeaderboardPage({ params, searchParams }: Props) {
 
     return (
         <>
-            <PageHeader title={`${leaderboardTitle(leaderboard)} · leaderboard`}>
+            <PageHeader title={`${leaderboardTitle(leaderboard)}`}>
                 <AnalyticsToolbar state={page.toolbar} />
             </PageHeader>
 

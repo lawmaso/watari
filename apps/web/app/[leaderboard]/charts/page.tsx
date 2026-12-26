@@ -50,8 +50,8 @@ export default async function ChartsPage({
     return (
         <>
             <PageHeader
-                title={`${leaderboardTitle(leaderboard)} · charts`}
-                description="Distributions and trends, computed from the same snapshots as the leaderboard"
+                title={`${leaderboardTitle(leaderboard)}`}
+                description="Distributions and trends"
             >
                 <AnalyticsToolbar state={toolbar} metric />
             </PageHeader>
