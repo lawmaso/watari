@@ -95,7 +95,7 @@ export function NotFoundState({ href }: { href: string }) {
                 </EmptyMedia>
                 <EmptyTitle>Not found</EmptyTitle>
                 <EmptyDescription>
-                    This leaderboard, user or page doesn&apos;t exist.
+                    This leaderboard, user or page doesn&apos;t exist
                 </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -105,7 +105,7 @@ export function NotFoundState({ href }: { href: string }) {
                     nativeButton={false}
                     render={<Link href={href} />}
                 >
-                    <ArrowLeftIcon /> Back to leaderboard
+                    <ArrowLeftIcon /> Back
                 </Button>
             </EmptyContent>
         </Empty>

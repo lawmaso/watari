@@ -115,8 +115,8 @@ export default async function UserPage({ params, searchParams }: Props) {
 
             {seen.length === 0 ? (
                 <NoData
-                    title="Not on this leaderboard"
-                    description={`${profile.username} was not on the ${leaderboardTitle(leaderboard).toLowerCase()} during ${formatRange(query.window)}.`}
+                    title="No data found"
+                    description={`${profile.username} was not on the ${leaderboardTitle(leaderboard).toLowerCase()} leaderboard during ${formatRange(query.window)}`}
                 />
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
