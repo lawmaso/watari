@@ -132,19 +132,19 @@
   --tracking-normal: 0.01em;
   --spacing: 0.25rem;
 
-  --series-1: var(--series-1);
-  --series-2: var(--series-2);
-  --series-3: var(--series-3);
-  --series-4: var(--series-4);
-  --series-5: var(--series-5);
-  --series-6: var(--series-6);
-  --series-7: var(--series-7);
-  --series-8: var(--series-8);
-  --trend-up: var(--trend-up);
-  --trend-down: var(--trend-down);
-  --seq-1: var(--seq-1);
-  --seq-2: var(--seq-2);
-  --seq-3: var(--seq-3);
+  --series-1: #1D4677;
+  --series-2: #6C9DBF;
+  --series-3: #0F2138;
+  --series-4: #4A8C9E;
+  --series-5: #2C5A8C;
+  --series-6: #94B3C6;
+  --series-7: #23505F;
+  --series-8: #7585A3;
+  --trend-up: #18a41f;
+  --trend-down: #c94d60;
+  --seq-1: #78A6C3;
+  --seq-2: #2F668F;
+  --seq-3: #12305A;
 }
 
 .dark {
@@ -199,19 +199,19 @@
   --shadow-xl: 0px 6px 15px 0px hsl(0 0% 0% / 0.30), 0px 8px 10px -1px hsl(0 0% 0% / 0.30);
   --shadow-2xl: 0px 6px 15px 0px hsl(0 0% 0% / 0.75);
 
-  --series-1: var(--series-1);
-  --series-2: var(--series-2);
-  --series-3: var(--series-3);
-  --series-4: var(--series-4);
-  --series-5: var(--series-5);
-  --series-6: var(--series-6);
-  --series-7: var(--series-7);
-  --series-8: var(--series-8);
-  --trend-up: var(--trend-up);
-  --trend-down: var(--trend-down);
-  --seq-1: var(--seq-1);
-  --seq-2: var(--seq-2);
-  --seq-3: var(--seq-3);
+  --series-1: #5B93C9;
+  --series-2: #CFE6EE;
+  --series-3: #4470A8;
+  --series-4: #74B8C4;
+  --series-5: #637A9E;
+  --series-6: #A6C8E0;
+  --series-7: #4D8591;
+  --series-8: #9AA9D6;
+  --trend-up: #72D1C2;
+  --trend-down: #EE8CA8;
+  --seq-1: #3D6D9C;
+  --seq-2: #66A3CC;
+  --seq-3: #CDE8F2;
 }
 
 @layer base {
