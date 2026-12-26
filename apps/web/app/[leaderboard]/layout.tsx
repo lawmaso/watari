@@ -38,7 +38,7 @@ export default async function LeaderboardLayout({
 
     return (
         <AnalyticsNavigationProvider>
-            <div className="min-h-svh">
+            <div className="flex min-h-svh flex-col">
                 <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
                     <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
                         <Link
@@ -77,8 +77,8 @@ export default async function LeaderboardLayout({
                         />
                     </div>
                 </header>
-                <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6">
-                    <PendingContent className="flex flex-col gap-6">
+                <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
+                    <PendingContent className="flex flex-1 flex-col gap-6">
                         {children}
                     </PendingContent>
                 </main>
