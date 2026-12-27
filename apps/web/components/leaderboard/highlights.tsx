@@ -8,6 +8,7 @@ import {
     CardTitle,
 } from "@/components/ui/card"
 import { DeltaCell } from "@/components/analytics/delta-cell"
+import { AutoScroll } from "@/components/leaderboard/auto-scroll"
 import {
     biggestDrop,
     highestEntry,
@@ -80,10 +81,7 @@ export function Highlights({
     }
 
     return (
-        <div
-            tabIndex={0}
-            className="flex scroll-px-px [scrollbar-width:thin] gap-4 overflow-x-scroll p-px pb-3 outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
+        <AutoScroll>
             <Stat label="Players" value={nPlayers}>
                 {!hasBaseline ? (
                     "Nothing to compare with"
@@ -135,7 +133,7 @@ export function Highlights({
                     Was {rank(exit.prev.rank!)}
                 </Stat>
             )}
-        </div>
+        </AutoScroll>
     )
 }
 
