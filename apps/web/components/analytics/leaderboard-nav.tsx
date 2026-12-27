@@ -1,13 +1,13 @@
 "use client"
 
-import { ChartBellCurveIcon, CalendarFoldIcon, ListSortAscending } from "lucide-react"
+import { ChartBellCurveIcon, CalendarFoldIcon, SquareTextIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const TABS = [
-    { href: "", label: "Leaderboard", icon: ListSortAscending },
+    { href: "", label: "Leaderboard", icon: SquareTextIcon },
     { href: "/charts", label: "Charts", icon: ChartBellCurveIcon },
     { href: "/history", label: "History", icon: CalendarFoldIcon },
 ] as const

@@ -17,6 +17,7 @@ import {
     DiffIcon,
     PercentIcon,
     SearchIcon,
+    UsersIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -172,19 +173,18 @@ export function LeaderboardTable({
                     </div>
                 )}
                 <div className="ml-auto flex items-center gap-2">
-                    {selected.length > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                            {selected.length}/{MAX_HISTORY_USERS} selected
-                        </span>
-                    )}
+                    <span className="text-xs text-muted-foreground">
+                        {selected.length}/{MAX_HISTORY_USERS} selected
+                    </span>
                     <Button
                         size="sm"
                         variant={selected.length > 0 ? "default" : "outline"}
                         disabled={selected.length === 0}
                         nativeButton={false}
                         render={<Link href={historyHref} />}
+                        className={selected.length === 0 ? "cursor-not-allowed" : ""}
                     >
-                        <CalendarFoldIcon /> Compare history
+                        <UsersIcon /> Compare history
                     </Button>
                 </div>
             </div>
