@@ -2,7 +2,7 @@
 
 ## Architecture
 <div align="center">
-    <img src="./docs/architecture-light.png" alt="architecture overview">
+    <img src="./docs/architecture.png" alt="architecture overview">
 </div>
 
 ## Layout
